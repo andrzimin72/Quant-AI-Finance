@@ -20,15 +20,15 @@
 # =============================================================================
 # TESTING FRAMEWORK
 # =============================================================================
-pytest>=7.4.0,<8.0.0              # Testing framework
-pytest-cov>=4.1.0,<5.0.0          # Code coverage reporting
-pytest-asyncio>=0.23.0,<1.0.0     # Async test support
+pytest>=7.4.0,<10.0.0              # Testing framework
+pytest-cov>=4.1.0,<8.0.0          # Code coverage reporting
+pytest-asyncio>=0.23.0,<2.0.0     # Async test support
 pytest-xdist>=3.5.0,<4.0.0        # Parallel test execution
 pytest-mock>=3.12.0,<4.0.0        # Mocking utilities
 pytest-timeout>=2.2.0,<3.0.0      # Test timeout enforcement
-pytest-benchmark>=4.0.0,<5.0.0    # Performance benchmarking
+pytest-benchmark>=4.0.0,<6.0.0    # Performance benchmarking
 pytest-html>=4.1.0,<5.0.0         # HTML test reports
-pytest-sugar>=0.9.7,<1.0.0        # Prettier test output
+pytest-sugar>=1.1.1,<2.0.0        # Prettier test output
 
 
 # =============================================================================
@@ -46,7 +46,7 @@ coverage>=7.3.0,<8.0.0            # Code coverage measurement
 # CODE LINTING & FORMATTING
 # =============================================================================
 ruff>=0.1.9,<1.0.0                # Fast Python linter (replaces flake8, isort, pyupgrade)
-black>=23.12.0,<24.0.0            # Code formatter
+black>=23.12.0,<27.0.0            # Code formatter
 isort>=5.13.0,<6.0.0              # Import sorting
 pyupgrade>=3.15.0,<4.0.0          # Auto-upgrade Python syntax
 flake8>=6.1.0,<7.0.0              # Legacy linter (kept for compatibility)
@@ -56,7 +56,7 @@ flake8-bugbear>=23.12.0,<24.0.0   # Additional flake8 checks
 # =============================================================================
 # STATIC TYPE CHECKING
 # =============================================================================
-mypy>=1.8.0,<2.0.0                # Static type checker
+mypy>=1.8.0,<3.0.0                # Static type checker
 types-requests>=2.31.0,<3.0.0     # Type stubs for requests
 types-psutil>=5.9.0,<6.0.0        # Type stubs for psutil
 types-PyYAML>=6.0.0,<7.0.0        # Type stubs for PyYAML

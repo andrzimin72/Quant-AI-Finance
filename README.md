@@ -146,7 +146,7 @@ j) Experiment Tracking:	MLflow	(Model registry, audit trails).
 ### 8. What Makes Quant AI Finance Unique?
 a) Only platform combining classical quant + modern AI + NLP bridge + self-healing + full observability;
 
-b) Only open-source platform with Mistral-24B integration for financial NLP;
+b) Only open-source platform with Mistral-Small-3.1-24B integration for financial NLP;
 
 c) Only platform with automatic drift detection and classical fallback;
 

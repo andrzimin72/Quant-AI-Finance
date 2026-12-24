@@ -104,7 +104,7 @@ python-dotenv>=1.0.0,<2.0.0       # Environment variable management from .env fi
 pyyaml>=6.0.0,<7.0.0              # YAML parsing (config files)
 toml>=0.10.2,<1.0.0               # TOML parsing (pyproject.toml)
 tqdm>=4.66.0,<5.0.0               # Progress bars
-rich>=13.7.0,<14.0.0              # Rich terminal output (for interactive explorer)
+rich>=13.7.0,<16.0.0              # Rich terminal output (for interactive explorer)
 click>=8.1.0,<9.0.0               # CLI framework
 loguru>=0.7.0,<1.0.0              # Better logging (optional, alternative to stdlib)
 

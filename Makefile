@@ -1,11 +1,20 @@
 # =============================================================================
-# QuantAI-Finance-Engine — Master Makefile
+# Quant-AI-Finance — Master Makefile
 # =============================================================================
 # A comprehensive command center for the AI-native quantitative finance platform.
 # Self-documenting: run `make help` to see all available commands.
 #
+# Usage:
+#   make help              # Show all available commands
+#   make quickstart        # Complete setup + run demo
+#   make all               # Start the entire platform
+#   make local-ci          # Run CI checks locally before pushing
+#   make quality           # Run all quality checks
+#   make clean             # Clean build artifacts
+#
 # Author: Andre Zimin
 # Version: 2.0.0
+# License: Apache-2.0
 # =============================================================================
 
 # =============================================================================
@@ -33,23 +42,33 @@ DOCS_DIR         := docs
 DATA_DIR         := data
 DEMO_OUTPUT_DIR  := demo_outputs
 SCRIPTS_DIR      := scripts
+DATABASE_DIR     := database
+PROMETHEUS_DIR   := prometheus
+GRAFANA_DIR      := grafana
 
 # Ports (matching .env)
-API_PORT         := 8000
-STREAMLIT_PORT   := 8501
-PROMETHEUS_PORT  := 9090
-ALERTMANAGER_PORT:= 9093
-GRAFANA_PORT     := 3000
-MLFLOW_PORT      := 5000
-FLOWER_PORT      := 5555
-REDIS_PORT       := 6379
-KAFKA_PORT       := 9092
-POSTGRES_PORT    := 5432
-PGADMIN_PORT     := 5050
+API_PORT             := 8000
+STREAMLIT_PORT       := 8501
+PROMETHEUS_PORT      := 9090
+ALERTMANAGER_PORT    := 9093
+GRAFANA_PORT         := 3000
+MLFLOW_PORT          := 5000
+FLOWER_PORT          := 5555
+REDIS_PORT           := 6379
+KAFKA_PORT           := 9092
+POSTGRES_PORT        := 5432
+PGADMIN_PORT         := 5050
+NODE_EXPORTER_PORT   := 9100
 
 # Docker
 DOCKER_COMPOSE   := docker-compose
 DOCKER_IMAGE     := $(PROJECT_NAME):$(VERSION)
+
+# Database
+PG_USER          := quantai
+PG_DB            := quantai_db
+PG_HOST          := localhost
+PG_PORT          := $(POSTGRES_PORT)
 
 # Test configuration
 PYTEST_OPTS      := -v --tb=short
@@ -77,19 +96,22 @@ NC               := \033[0m  # No Color
         install install-dev install-all setup quickstart dev \
         demo demo-verbose interactive \
         api api-prod streamlit \
-        infra infra-up infra-down infra-logs infra-status infra-tools \
+        infra infra-up infra-down infra-logs infra-status infra-tools infra-restart \
         celery celery-beat flower mlflow worker \
         all start stop restart status \
         test test-quick test-slow test-integration test-coverage test-watch \
         lint format type-check security quality \
-        clean clean-all clean-docker clean-python \
-        build publish publish-test \
+        local-ci local-ci-quick local-ci-lint local-ci-test local-ci-security local-ci-build local-ci-parallel \
         pre-commit notebook lab \
         docker-build docker-run docker-push docker-test \
         docs docs-serve \
+        clean clean-all clean-docker clean-python \
+        build publish publish-test \
         backup restore \
-        health check-ports \
-        pr commit release info stats
+        db-shell db-backup db-restore db-vacuum db-status \
+        health check-ports check-services \
+        pr commit release info stats \
+        cache-stats cache-clear cache-warm
 
 # =============================================================================
 # 📖 HELP — Self-Documenting Commands
@@ -98,9 +120,9 @@ help: ## 📖 Show this help message
 	@echo ""
 	@echo "$(BOLD)$(CYAN)╔══════════════════════════════════════════════════════════════════╗$(NC)"
 	@echo "$(BOLD)$(CYAN)║                                                                  ║$(NC)"
-	@echo "$(BOLD)$(CYAN)║   $(BOLD)$(GREEN)🧠 $(PROJECT_NAME) v$(VERSION)$(CYAN)                                 ║$(NC)"
-	@echo "$(BOLD)$(CYAN)║   $(DIM)AI-Native Quantitative Finance Platform$(CYAN)                          ║$(NC)"
-	@echo "$(BOLD)$(CYAN)║   $(DIM)Author: $(AUTHOR)$(CYAN)                                                  ║$(NC)"
+	@echo "$(BOLD)$(CYAN)║   $(BOLD)$(GREEN)🧠 $(PROJECT_NAME) v$(VERSION)$(CYAN)           ║$(NC)"
+	@echo "$(BOLD)$(CYAN)║   $(DIM)AI-Native Quantitative Finance Platform$(CYAN)           ║$(NC)"
+	@echo "$(BOLD)$(CYAN)║   $(DIM)Author: $(AUTHOR)$(CYAN)                                 ║$(NC)"
 	@echo "$(BOLD)$(CYAN)║                                                                  ║$(NC)"
 	@echo "$(BOLD)$(CYAN)╚══════════════════════════════════════════════════════════════════╝$(NC)"
 	@echo ""
@@ -111,13 +133,19 @@ help: ## 📖 Show this help message
 	@$(call show_commands,demo|demo-verbose|interactive|api|api-prod|streamlit)
 	@echo ""
 	@echo "$(BOLD)$(GREEN)🏗️  Infrastructure:$(NC)"
-	@$(call show_commands,infra|infra-up|infra-down|infra-logs|infra-status|infra-tools|celery|celery-beat|flower|mlflow|worker|all|start|stop|restart|status)
+	@$(call show_commands,infra|infra-up|infra-down|infra-logs|infra-status|infra-tools|infra-restart|celery|celery-beat|flower|mlflow|worker|all|start|stop|restart|status)
 	@echo ""
 	@echo "$(BOLD)$(GREEN)🧪 Testing & Quality:$(NC)"
 	@$(call show_commands,test|test-quick|test-slow|test-integration|test-coverage|test-watch|lint|format|type-check|security|quality|pre-commit)
 	@echo ""
+	@echo "$(BOLD)$(GREEN)🧪 Local CI (Pre-Push):$(NC)"
+	@$(call show_commands,local-ci|local-ci-quick|local-ci-lint|local-ci-test|local-ci-security|local-ci-build|local-ci-parallel)
+	@echo ""
 	@echo "$(BOLD)$(GREEN)🏥 Health & Monitoring:$(NC)"
-	@$(call show_commands,health|check-ports)
+	@$(call show_commands,health|check-ports|check-services|cache-stats|cache-clear|cache-warm)
+	@echo ""
+	@echo "$(BOLD)$(GREEN)🗄️  Database:$(NC)"
+	@$(call show_commands,db-shell|db-backup|db-restore|db-vacuum|db-status)
 	@echo ""
 	@echo "$(BOLD)$(GREEN)🐳 Docker:$(NC)"
 	@$(call show_commands,docker-build|docker-run|docker-push|docker-test)
@@ -144,7 +172,7 @@ help: ## 📖 Show this help message
 # Helper function to extract and format commands from this file
 define show_commands
 	@grep -E '^(?:$(1)):[^#]*## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)make %-18s$(NC) %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)make %-20s$(NC) %s\n", $$1, $$2}'
 endef
 
 # =============================================================================
@@ -183,7 +211,8 @@ install: venv-check ## 📦 Install package in development mode (core deps)
 install-dev: venv-check ## 📦 Install with development dependencies
 	@echo "$(BLUE)📦 Installing $(PROJECT_NAME) with dev dependencies...$(NC)"
 	$(VENV_PIP) install --upgrade pip setuptools wheel
-	$(VENV_PIP) install -e ".[dev]"
+	$(VENV_PIP) install -r requirements-dev.txt
+	$(VENV_PIP) install -e .
 	@echo "$(GREEN)✅ Development installation complete!$(NC)"
 	@echo "$(YELLOW)💡 Install pre-commit hooks:$(NC) $(CYAN)make pre-commit$(NC)"
 
@@ -191,6 +220,7 @@ install-all: venv-check ## 📦 Install with ALL dependencies (ML, API, streamin
 	@echo "$(BLUE)📦 Installing $(PROJECT_NAME) with all dependencies...$(NC)"
 	@echo "$(DIM)This may take several minutes...$(NC)"
 	$(VENV_PIP) install --upgrade pip setuptools wheel
+	$(VENV_PIP) install -r requirements.txt
 	$(VENV_PIP) install -e ".[all]"
 	@echo "$(GREEN)✅ Full installation complete!$(NC)"
 	@echo "$(YELLOW)💡 Available extras: ml, quant, api, data, streaming, cache, observability, dev$(NC)"
@@ -258,23 +288,28 @@ streamlit: ## 🎨 Start Streamlit dashboard (port 8501)
 # =============================================================================
 # 🏗️  INFRASTRUCTURE (Docker Services)
 # =============================================================================
-infra: infra-up ## 🏗️ Start all infrastructure (Kafka, Redis, Prometheus, Grafana, etc.)
+infra: infra-up ## 🏗️ Start all infrastructure (Kafka, Redis, PostgreSQL, etc.)
 	@echo "$(GREEN)✅ Infrastructure started!$(NC)"
 	@echo ""
 	@echo "$(BOLD)Available services:$(NC)"
-	@echo "  $(CYAN)• Kafka:$(NC)        localhost:$(KAFKA_PORT)"
-	@echo "  $(CYAN)• Redis:$(NC)        localhost:$(REDIS_PORT)"
-	@echo "  $(CYAN)• PostgreSQL:$(NC)   localhost:$(POSTGRES_PORT)"
-	@echo "  $(CYAN)• Prometheus:$(NC)   http://localhost:$(PROMETHEUS_PORT)"
-	@echo "  $(CYAN)• Alertmanager:$(NC) http://localhost:$(ALERTMANAGER_PORT)"
-	@echo "  $(CYAN)• Grafana:$(NC)      http://localhost:$(GRAFANA_PORT) $(DIM)(admin/admin)$(NC)"
-	@echo "  $(CYAN)• MLflow:$(NC)       http://localhost:$(MLFLOW_PORT)"
-	@echo "  $(CYAN)• Flower:$(NC)       http://localhost:$(FLOWER_PORT) $(DIM)(admin/admin)$(NC)"
+	@echo "  $(CYAN)• Kafka:$(NC)           localhost:$(KAFKA_PORT)"
+	@echo "  $(CYAN)• Redis:$(NC)           localhost:$(REDIS_PORT)"
+	@echo "  $(CYAN)• PostgreSQL:$(NC)      localhost:$(POSTGRES_PORT)"
+	@echo "  $(CYAN)• Prometheus:$(NC)      http://localhost:$(PROMETHEUS_PORT)"
+	@echo "  $(CYAN)• Alertmanager:$(NC)    http://localhost:$(ALERTMANAGER_PORT)"
+	@echo "  $(CYAN)• Grafana:$(NC)         http://localhost:$(GRAFANA_PORT) $(DIM)(admin/admin)$(NC)"
+	@echo "  $(CYAN)• MLflow:$(NC)          http://localhost:$(MLFLOW_PORT)"
+	@echo "  $(CYAN)• Flower:$(NC)          http://localhost:$(FLOWER_PORT) $(DIM)(admin/admin)$(NC)"
+	@echo "  $(CYAN)• Redis Exporter:$(NC)  localhost:9121"
+	@echo "  $(CYAN)• Postgres Exporter:$(NC) localhost:9187"
+	@echo "  $(CYAN)• Kafka Exporter:$(NC)  localhost:9308"
+	@echo "  $(CYAN)• Node Exporter:$(NC)   localhost:$(NODE_EXPORTER_PORT)"
 
 infra-up: ## 🆙 Start infrastructure services
 	@echo "$(BLUE)🏗️ Starting infrastructure stack...$(NC)"
 	$(DOCKER_COMPOSE) up -d
 	@echo "$(GREEN)✅ Services started$(NC)"
+	@echo "$(YELLOW)💡 Wait 30 seconds for services to become healthy$(NC)"
 
 infra-down: ## 🛑 Stop infrastructure services
 	@echo "$(BLUE)🛑 Stopping infrastructure stack...$(NC)"
@@ -288,6 +323,9 @@ infra-logs: ## 📜 View infrastructure logs (follow mode)
 infra-status: ## 📊 Show infrastructure status
 	@echo "$(BLUE)📊 Infrastructure status:$(NC)"
 	$(DOCKER_COMPOSE) ps
+
+infra-restart: infra-down infra-up ## 🔄 Restart all infrastructure services
+	@echo "$(GREEN)✅ Infrastructure restarted$(NC)"
 
 infra-tools: ## 🛠️ Start infrastructure with optional tools (pgAdmin)
 	@echo "$(BLUE)🛠️ Starting infrastructure with tools...$(NC)"
@@ -353,8 +391,12 @@ status: infra-status ## 📊 Show status of all services
 		echo "  $(RED)Redis not available$(NC)"
 	@echo ""
 	@echo "$(BOLD)$(YELLOW)PostgreSQL Status:$(NC)"
-	@psql -h localhost -p $(POSTGRES_PORT) -U quantai -d quantai_db -c "SELECT 1" 2>/dev/null || \
+	@docker exec quantai_postgres psql -U $(PG_USER) -d $(PG_DB) -c "SELECT 1" 2>/dev/null || \
 		echo "  $(RED)PostgreSQL not available$(NC)"
+	@echo ""
+	@echo "$(BOLD)$(YELLOW)Kafka Status:$(NC)"
+	@docker exec quantai_kafka kafka-broker-api-versions --bootstrap-server localhost:$(KAFKA_PORT) >/dev/null 2>&1 && \
+		echo "  $(GREEN)Kafka is running$(NC)" || echo "  $(RED)Kafka not available$(NC)"
 	@echo ""
 	@echo "$(BOLD)$(YELLOW)API Health:$(NC)"
 	@curl -s http://localhost:$(API_PORT)/ 2>/dev/null | head -c 200 || \
@@ -362,27 +404,47 @@ status: infra-status ## 📊 Show status of all services
 	@echo ""
 
 # =============================================================================
-# 🏥 HEALTH & MONITORING
+# 🗄️  DATABASE OPERATIONS
 # =============================================================================
-health: ## 🏥 Run comprehensive health check
-	@echo "$(BLUE)🏥 Running health check...$(NC)"
-	@if [ -f "$(SCRIPTS_DIR)/health/health_check.sh" ]; then \
-		$(SCRIPTS_DIR)/health/health_check.sh --verbose; \
-	else \
-		echo "$(YELLOW)Health check script not found. Running basic checks...$(NC)"; \
-		curl -f http://localhost:$(API_PORT)/ >/dev/null 2>&1 && \
-			echo "$(GREEN)✓ API: OK$(NC)" || echo "$(RED)✗ API: FAILED$(NC)"; \
-		redis-cli -h localhost -p $(REDIS_PORT) ping 2>/dev/null | grep -q "PONG" && \
-			echo "$(GREEN)✓ Redis: OK$(NC)" || echo "$(RED)✗ Redis: FAILED$(NC)"; \
-	fi
+db-shell: ## 🐚 Open PostgreSQL interactive shell
+	@echo "$(BLUE)🐚 Opening PostgreSQL shell...$(NC)"
+	@docker exec -it quantai_postgres psql -U $(PG_USER) -d $(PG_DB)
 
-check-ports: ## 🔌 Check port availability
-	@echo "$(BLUE)🔌 Checking port availability...$(NC)"
-	@if [ -f "$(SCRIPTS_DIR)/health/check_service_ports.sh" ]; then \
-		$(SCRIPTS_DIR)/health/check_service_ports.sh; \
-	else \
-		echo "$(YELLOW)Port check script not found.$(NC)"; \
-	fi
+db-backup: ## 💾 Backup PostgreSQL database
+	@echo "$(BLUE)💾 Backing up database...$(NC)"
+	@mkdir -p backups
+	@BACKUP_FILE="backups/postgres_$$(date +%Y%m%d_%H%M%S).sql.gz"
+	@docker exec quantai_postgres pg_dump -U $(PG_USER) -d $(PG_DB) | gzip > $$BACKUP_FILE
+	@echo "$(GREEN)✅ Database backed up to: $$BACKUP_FILE$(NC)"
+
+db-restore: ## 📥 Restore PostgreSQL database from backup
+	@echo "$(YELLOW)📥 Restoring database...$(NC)"
+	@ls -t backups/postgres_*.sql.gz 2>/dev/null | head -5 || echo "$(RED)No backups found$(NC)"
+	@read -p "Enter backup filename: " backup; \
+		if [ -f "backups/$$backup" ]; then \
+			gunzip -c "backups/$$backup" | docker exec -i quantai_postgres psql -U $(PG_USER) -d $(PG_DB); \
+			echo "$(GREEN)✅ Database restored from $$backup$(NC)"; \
+		else \
+			echo "$(RED)❌ Backup not found$(NC)"; \
+		fi
+
+db-vacuum: ## 🧹 Run VACUUM ANALYZE on PostgreSQL
+	@echo "$(BLUE)🧹 Running VACUUM ANALYZE...$(NC)"
+	@docker exec quantai_postgres psql -U $(PG_USER) -d $(PG_DB) -c "VACUUM (ANALYZE, VERBOSE);"
+	@echo "$(GREEN)✅ Vacuum complete$(NC)"
+
+db-status: ## 📊 Show database statistics
+	@echo "$(BLUE)📊 Database statistics:$(NC)"
+	@echo ""
+	@docker exec quantai_postgres psql -U $(PG_USER) -d $(PG_DB) -c "
+	SELECT
+		schemaname,
+		tablename,
+		pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size,
+		n_live_tup AS rows
+	FROM pg_stat_user_tables
+	ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC
+	LIMIT 15;"
 
 # =============================================================================
 # 🧪 TESTING & QUALITY
@@ -462,6 +524,79 @@ pre-commit: ## 🪝 Install and run pre-commit hooks
 	@echo "$(GREEN)✅ Pre-commit hooks installed!$(NC)"
 	@echo "$(YELLOW)Running on all files...$(NC)"
 	$(VENV_DIR)/bin/pre-commit run --all-files
+
+# =============================================================================
+# 🧪 LOCAL CI — Run CI Checks Before Pushing
+# =============================================================================
+local-ci: ## 🧪 Run full CI checks locally (before pushing)
+	@echo "$(BLUE)🧪 Running local CI checks...$(NC)"
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh
+
+local-ci-quick: ## ⚡ Run quick CI checks (lint + quick tests)
+	@echo "$(BLUE)⚡ Running quick CI checks...$(NC)"
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh --quick
+
+local-ci-lint: ## 🔍 Run lint checks only
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh --lint
+
+local-ci-test: ## 🧪 Run tests only
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh --test
+
+local-ci-security: ## 🔒 Run security scans only
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh --security
+
+local-ci-build: ## 📦 Build package only
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh --build
+
+local-ci-parallel: ## 🚀 Run all CI checks in parallel
+	@bash $(SCRIPTS_DIR)/ci/local_ci.sh --parallel
+
+# =============================================================================
+# 🏥 HEALTH & MONITORING
+# =============================================================================
+health: ## 🏥 Run comprehensive health check
+	@echo "$(BLUE)🏥 Running health check...$(NC)"
+	@if [ -f "$(SCRIPTS_DIR)/health/health_check.sh" ]; then \
+		bash $(SCRIPTS_DIR)/health/health_check.sh --verbose; \
+	else \
+		echo "$(YELLOW)Health check script not found. Running basic checks...$(NC)"; \
+		curl -f http://localhost:$(API_PORT)/ >/dev/null 2>&1 && \
+			echo "$(GREEN)✓ API: OK$(NC)" || echo "$(RED)✗ API: FAILED$(NC)"; \
+		redis-cli -h localhost -p $(REDIS_PORT) ping 2>/dev/null | grep -q "PONG" && \
+			echo "$(GREEN)✓ Redis: OK$(NC)" || echo "$(RED)✗ Redis: FAILED$(NC)"; \
+		docker exec quantai_postgres psql -U $(PG_USER) -d $(PG_DB) -c "SELECT 1" >/dev/null 2>&1 && \
+			echo "$(GREEN)✓ PostgreSQL: OK$(NC)" || echo "$(RED)✗ PostgreSQL: FAILED$(NC)"; \
+	fi
+
+check-ports: ## 🔌 Check port availability
+	@echo "$(BLUE)🔌 Checking port availability...$(NC)"
+	@if [ -f "$(SCRIPTS_DIR)/health/check_service_ports.sh" ]; then \
+		bash $(SCRIPTS_DIR)/health/check_service_ports.sh; \
+	else \
+		echo "$(YELLOW)Port check script not found.$(NC)"; \
+	fi
+
+check-services: status ## 📊 Alias for status (check all services)
+
+cache-stats: ## 📊 Show Redis cache statistics
+	@echo "$(BLUE)📊 Cache statistics:$(NC)"
+	@curl -s http://localhost:$(API_PORT)/api/v1/cache/stats 2>/dev/null | \
+		$(VENV_PYTHON) -m json.tool 2>/dev/null || \
+		echo "$(RED)Cache stats unavailable (is API running?)$(NC)"
+
+cache-clear: ## 🗑️ Clear all Redis cache
+	@echo "$(YELLOW)🗑️ Clearing Redis cache...$(NC)"
+	@curl -X DELETE http://localhost:$(API_PORT)/api/v1/cache 2>/dev/null | \
+		$(VENV_PYTHON) -m json.tool 2>/dev/null || \
+		echo "$(RED)Cache clear failed (is API running?)$(NC)"
+
+cache-warm: ## 🔥 Pre-warm the cache with common scenarios
+	@echo "$(BLUE)🔥 Warming cache...$(NC)"
+	@if [ -f "$(SCRIPTS_DIR)/maintenance/warm_cache.py" ]; then \
+		$(VENV_PYTHON) $(SCRIPTS_DIR)/maintenance/warm_cache.py; \
+	else \
+		echo "$(YELLOW)Warm cache script not found.$(NC)"; \
+	fi
 
 # =============================================================================
 # 🐳 DOCKER
@@ -606,7 +741,7 @@ clean-all: clean clean-docker ## 🧹 Deep clean (everything including Docker + 
 backup: ## 💾 Backup important data
 	@echo "$(BLUE)💾 Creating backup...$(NC)"
 	@if [ -f "$(SCRIPTS_DIR)/backup/backup.sh" ]; then \
-		$(SCRIPTS_DIR)/backup/backup.sh; \
+		bash $(SCRIPTS_DIR)/backup/backup.sh; \
 	else \
 		mkdir -p backups; \
 		BACKUP_FILE="backups/backup-$$(date +%Y%m%d-%H%M%S).tar.gz"; \
@@ -624,7 +759,7 @@ backup: ## 💾 Backup important data
 restore: ## 📥 Restore from backup
 	@echo "$(YELLOW)📥 Restoring from backup...$(NC)"
 	@if [ -f "$(SCRIPTS_DIR)/backup/restore.sh" ]; then \
-		echo "$(CYAN)Usage:$(NC) $(SCRIPTS_DIR)/backup/restore.sh <timestamp|latest>"; \
+		echo "$(CYAN)Usage:$(NC) bash $(SCRIPTS_DIR)/backup/restore.sh <timestamp|latest>"; \
 	else \
 		ls -t backups/*.tar.gz 2>/dev/null | head -5 || echo "$(RED)No backups found$(NC)"; \
 		read -p "Enter backup filename: " backup; \
@@ -639,7 +774,7 @@ restore: ## 📥 Restore from backup
 # =============================================================================
 # 🎯 DEVELOPMENT WORKFLOW SHORTCUTS
 # =============================================================================
-pr: quality ## ✅ Prepare for pull request (runs all quality checks)
+pr: quality local-ci-quick ## ✅ Prepare for pull request (runs all quality checks + quick CI)
 	@echo ""
 	@echo "$(GREEN)╔══════════════════════════════════════════════════════════════════╗$(NC)"
 	@echo "$(GREEN)║  ✅ Ready for pull request!                                      ║$(NC)"
@@ -702,5 +837,7 @@ stats: info ## 📊 Alias for info
 	@echo "  $(CYAN)make all$(NC)           $(DIM)# Start everything$(NC)"
 	@echo "  $(CYAN)make infra$(NC)         $(DIM)# Start infrastructure$(NC)"
 	@echo "  $(CYAN)make health$(NC)        $(DIM)# Run health check$(NC)"
+	@echo "  $(CYAN)make local-ci$(NC)      $(DIM)# Run CI checks locally$(NC)"
+	@echo "  $(CYAN)make local-ci-quick$(NC)$(DIM)# Quick CI checks$(NC)"
 	@echo ""
 	@exit 1

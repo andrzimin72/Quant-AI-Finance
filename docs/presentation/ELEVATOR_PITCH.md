@@ -15,7 +15,7 @@ QuantAI is the world's first AI-native quantitative finance platform that:
 ### Three Breakthrough Innovations
 
 #### 1. NLP-to-Quant Bridge 🗣️→🧮
-Mistral-24B LLM parses Fed/ECB speeches → neural network maps to model parameters → instant repricing
+Mistral-Small-3.1-24B LLM parses Fed/ECB speeches → neural network maps to model parameters → instant repricing
 
 **Result:** Captures information other systems miss
 

@@ -80,4 +80,45 @@ g) FinTech Startups - Building financial products on top of the platform;
 
 h) Consulting Firms - Client engagements, model validation.
 
+### 6. For which tasks is it best suited, and for which is it NOT recommended?
+Best Suited For:
+a) Interest rate derivatives pricing: Core strength - full suite of short-rate models;
+
+b) Counterparty risk (XVA/CVA): Production-grade nested Monte Carlo;
+
+c) Real-time market intelligence: Unique NLP-to-Quant bridge;
+
+d) Model research & development: Extensible architecture, open-source;
+
+e) Teaching quantitative finance: Comprehensive documentation, interactive demos;
+
+f) Rapid prototyping: Fast iteration with caching and async;
+
+g) Multi-currency analysis: USD (FRED) and EUR (ECB) support;
+
+h) AI/ML experimentation in finance: Full MLOps stack with drift detection.
+
+NOT Recommended For:
+a) Equity derivatives: No equity models (Black-Scholes, local vol, etc.) built in;
+
+b) High-frequency trading: Latency too high (ms-level, not µs-level);
+
+c) Cryptocurrency trading: Different market structure, no crypto models;
+
+d) Real-time execution: Not an execution system - no broker integration;
+
+e) Credit derivatives (CDS): No credit models implemented;
+
+f) FX derivatives: No FX-specific models;
+
+g) Commodities: No commodity models;
+
+h) Regulatory reporting: Not certified for Basel/IFRS reporting;
+
+i) Production trading at scale: Not yet battle-tested at tier-1 bank scale;
+
+j) Mission-critical systems without validation: Requires thorough backtesting before live use.
+
+
+
 

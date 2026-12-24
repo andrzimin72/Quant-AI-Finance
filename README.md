@@ -184,7 +184,13 @@ d) Professional Service: Implementation consulting; Custom development; Training
 
 e) Why This Model Works: Open-source core drives adoption and community; Enterprise tier monetizes institutions that need guarantees; PaaS layer enables ecosystem growth; Professional services provide high-margin revenue; Multiple revenue streams reduce risk
 
-### 11.
+### 11. SetUp, QuickStart and User Guide:
+a) Instructions for using Demonstration Python script, Full-Setup and User Guide Platform are posted in the directory folder (https://github.com/andrzimin72/Quant-AI-Finance/tree/main/docs/instructions).
+
+b) For deeper technical details, refer to the companion documents in the directory folder /docs/:
+
+- High Architecture, C4 Models and Network Infrastructure (/docs/architecture/);
+- Technical Whitepaper, Prerequisites, Installation, Configuration, Testing Instructions, User Guide and Quick Start Guide (/docs/instructions/).
 
 ### 12. Final Verdict and Thoughts for Reflection
 a) The Achievement:

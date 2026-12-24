@@ -1,0 +1,344 @@
+# =============================================================================
+# codecov.yml — Codecov Configuration for Quant-AI-Finance
+# =============================================================================
+# Configures coverage reporting, thresholds, flags, and PR comments.
+# Documentation: https://docs.codecov.com/docs/codecov-yaml
+#
+# Author: Andre Zimin
+# Version: 2.0.0
+# =============================================================================
+
+# =============================================================================
+# GLOBAL CONFIGURATION
+# =============================================================================
+codecov:
+  require_ci_to_pass: yes
+  notify:
+    wait_for_ci: yes
+    after_n_builds: 1
+  allow_coverage_offsets: true
+  strict_yaml_branch: main
+
+# =============================================================================
+# COVERAGE THRESHOLDS & STATUS CHECKS
+# =============================================================================
+coverage:
+  precision: 2
+  round: down
+  range: "70...100"  # Color scale: red at 70%, green at 100%
+  
+  status:
+    # -------------------------------------------------------------------------
+    # PROJECT COVERAGE — Overall codebase coverage
+    # -------------------------------------------------------------------------
+    project:
+      default:
+        target: 70%           # Minimum coverage threshold
+        threshold: 1%         # Allow 1% drop before failing
+        base: auto
+        if_no_uploads: error
+        if_not_found: success
+        if_ci_failed: error
+        informational: false
+        only_pulls: false
+      
+      # Stricter threshold for core source code
+      core:
+        target: 75%
+        threshold: 0.5%
+        paths:
+          - "src/"
+      
+      # API layer — critical for production
+      api:
+        target: 80%
+        threshold: 0.5%
+        paths:
+          - "api/"
+      
+      # Frontend — lower threshold acceptable
+      app:
+        target: 60%
+        threshold: 2%
+        paths:
+          - "app/"
+      
+      # Tests themselves — should be well-tested
+      tests:
+        target: 90%
+        threshold: 0%
+        paths:
+          - "tests/"
+        informational: true  # Don't fail PRs for test coverage
+    
+    # -------------------------------------------------------------------------
+    # PATCH COVERAGE — Coverage of new/changed lines in PRs
+    # -------------------------------------------------------------------------
+    patch:
+      default:
+        target: 80%           # New code should be 80% covered
+        threshold: 5%         # Allow some flexibility
+        base: auto
+        if_no_uploads: error
+        if_not_found: success
+        if_ci_failed: error
+        informational: false
+        only_pulls: true
+      
+      # Critical paths require higher coverage
+      critical:
+        target: 90%
+        threshold: 2%
+        paths:
+          - "src/risk/**"
+          - "src/cache/**"
+          - "src/tasks/**"
+          - "api/main.py"
+      
+      # Demo and scripts can be lower
+      scripts:
+        target: 50%
+        threshold: 10%
+        paths:
+          - "scripts/**"
+          - "demo.py"
+          - "interactive_exploration.py"
+        informational: true
+  
+  # ===========================================================================
+  # COVERAGE FLAGS — Categorize tests by type
+  # ===========================================================================
+  flags:
+    # Unit tests — fast, isolated
+    unit:
+      paths:
+        - "src/"
+        - "api/"
+        - "app/"
+      carryforward: true
+    
+    # Integration tests — test component interactions
+    integration:
+      paths:
+        - "src/"
+        - "api/"
+      carryforward: true
+    
+    # Slow tests — expensive computations
+    slow:
+      paths:
+        - "src/"
+      carryforward: true
+    
+    # AI/ML specific tests
+    ai:
+      paths:
+        - "src/ai_ml/"
+        - "src/nlp_bridge/"
+        - "src/generative_ai/"
+      carryforward: true
+    
+    # Infrastructure tests (cache, tasks, streaming)
+    infra:
+      paths:
+        - "src/cache/"
+        - "src/tasks/"
+        - "src/streaming/"
+        - "src/mlops/"
+      carryforward: true
+
+# =============================================================================
+# PARSING CONFIGURATION
+# =============================================================================
+parsers:
+  gcov:
+    branch_detection:
+      conditional: yes
+      loop: yes
+      method: no
+      macro: no
+  
+  javascript:
+    enable_partials: yes
+
+# =============================================================================
+# COMMENT CONFIGURATION — PR comments
+# =============================================================================
+comment:
+  layout: "reach,diff,flags,files"
+  behavior: default        # update if exists, create if not
+  require_changes: false   # Always comment, even if no changes
+  require_base: no
+  require_head: yes
+  hide_project_coverage: no
+  
+  # Custom message
+  header: |
+    ## 📊 Code Coverage Report
+    
+    Thank you for your contribution! Here's the coverage analysis:
+  
+  footer: |
+    ---
+    <details>
+    <summary>📚 Coverage Legend</summary>
+    
+    - **Δ = coverage change** relative to base commit
+    - **ø = not affected** by the diff
+    - **? = missing coverage**
+    
+    _Report generated by [Codecov](https://codecov.io)_
+    </details>
+    
+    <sub>🧠 QuantAI-Finance-Engine v2.0.0</sub>
+  
+  # Component breakdown in comments
+  branches:
+    - main
+    - develop
+    - "release/*"
+  
+  # Show per-component coverage
+  show_carryforward_flags: true
+
+# =============================================================================
+# COMPONENTS — Group files for reporting
+# =============================================================================
+component_management:
+  individual_components:
+    # Classical mathematical models
+    - component_id: classical
+      name: "🧮 Classical Models"
+      paths:
+        - "src/classical/**"
+      statuses:
+        - type: project
+          target: 80%
+    
+    # Modern industry framework
+    - component_id: modern
+      name: "🏦 Modern Framework"
+      paths:
+        - "src/modern/**"
+      statuses:
+        - type: project
+          target: 75%
+    
+    # AI/ML components
+    - component_id: ai_ml
+      name: "🤖 AI/ML Engine"
+      paths:
+        - "src/ai_ml/**"
+        - "src/nlp_bridge/**"
+        - "src/generative_ai/**"
+      statuses:
+        - type: project
+          target: 70%
+    
+    # Advanced SDEs
+    - component_id: advanced_sde
+      name: "📐 Advanced SDEs"
+      paths:
+        - "src/advanced_sde/**"
+      statuses:
+        - type: project
+          target: 75%
+    
+    # Risk management
+    - component_id: risk
+      name: "🛡️ Risk Engine"
+      paths:
+        - "src/risk/**"
+      statuses:
+        - type: project
+          target: 85%
+    
+    # Infrastructure (cache, tasks, streaming)
+    - component_id: infrastructure
+      name: "🏗️ Infrastructure"
+      paths:
+        - "src/cache/**"
+        - "src/tasks/**"
+        - "src/streaming/**"
+        - "src/mlops/**"
+      statuses:
+        - type: project
+          target: 80%
+    
+    # API layer
+    - component_id: api
+      name: "⚡ API Layer"
+      paths:
+        - "api/**"
+      statuses:
+        - type: project
+          target: 85%
+    
+    # Frontend
+    - component_id: frontend
+      name: "🎨 Frontend"
+      paths:
+        - "app/**"
+      statuses:
+        - type: project
+          target: 60%
+    
+    # Data layer
+    - component_id: data
+      name: "📊 Data Layer"
+      paths:
+        - "src/data/**"
+        - "src/db/**"
+      statuses:
+        - type: project
+          target: 75%
+
+# =============================================================================
+# IGNORE PATHS — Files to exclude from coverage
+# =============================================================================
+ignore:
+  - "tests/**"                    # Test files themselves
+  - "scripts/**"                  # Operations scripts
+  - "docs/**"                     # Documentation
+  - "notebooks/**"                # Jupyter notebooks
+  - "demo.py"                     # Demo script
+  - "interactive_exploration.py"  # Interactive explorer
+  - "setup.py"                    # Legacy setup shim
+  - "**/__init__.py"              # Package init files
+  - "**/migrations/**"            # Database migrations
+  - "**/alembic/**"               # Alembic migrations
+  - "**/conftest.py"              # Pytest configuration
+  - "**/test_*.py"                # Test files
+  - "**/*_test.py"                # Test files (alternate naming)
+  - ".github/**"                  # GitHub workflows
+  - "grafana/**"                  # Grafana dashboards
+  - "prometheus/**"               # Prometheus config
+  - "docker-compose.yml"          # Docker config
+  - "Dockerfile"                  # Docker file
+  - "Makefile"                    # Make commands
+  - "**/*.md"                     # Markdown files
+  - "**/*.yaml"                   # YAML configs
+  - "**/*.yml"                    # YAML configs
+  - "**/*.json"                   # JSON files
+
+# =============================================================================
+# GITHUB CHECKS
+# =============================================================================
+github_checks:
+  annotations: true
+
+# =============================================================================
+# SLACK INTEGRATION (optional)
+# =============================================================================
+# slack:
+#   default:
+#     url: "${SLACK_WEBHOOK_URL}"
+#     channel: "#quantai-ci"
+#     threshold: 1%
+#     branches:
+#       - main
+#       - develop
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

@@ -1,0 +1,39 @@
+# =============================================================================
+# requirements-prod.txt — Minimal Production Dependencies
+# =============================================================================
+# Install with:  pip install -r requirements-prod.txt
+#
+# This is a MINIMAL set of dependencies for running the core platform.
+# Use this for Docker images or serverless deployments where size matters.
+# For full functionality, use requirements.txt instead.
+# =============================================================================
+
+# Core numerical
+numpy>=1.24.0,<2.0.0
+pandas>=2.0.0,<3.0.0
+scipy>=1.10.0,<2.0.0
+
+# Deep learning (CPU-only for minimal size)
+torch>=2.1.0,<3.0.0
+
+# Web framework
+fastapi>=0.108.0,<1.0.0
+uvicorn[standard]>=0.25.0,<1.0.0
+pydantic>=2.5.0,<3.0.0
+
+# Database
+sqlalchemy>=2.0.0,<3.0.0
+psycopg2-binary>=2.9.9,<3.0.0
+
+# Caching & tasks
+redis>=5.0.0,<6.0.0
+celery>=5.3.0,<6.0.0
+
+# Observability
+prometheus-client>=0.19.0,<1.0.0
+prometheus-fastapi-instrumentator>=6.1.0,<7.0.0
+
+# Utilities
+psutil>=5.9.0,<6.0.0
+python-dotenv>=1.0.0,<2.0.0
+requests>=2.31.0,<3.0.0

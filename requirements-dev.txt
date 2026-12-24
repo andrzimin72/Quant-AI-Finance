@@ -34,7 +34,7 @@ pytest-sugar>=0.9.7,<1.0.0        # Prettier test output
 # =============================================================================
 # TESTING UTILITIES & MOCKING
 # =============================================================================
-fakeredis[lua]>=2.20.0,<3.0.0     # Fake Redis for testing (with Lua support)
+fakeredis[lua]>=2.41.0,<3.0.0     # Fake Redis for testing (with Lua support)
 responses>=0.24.0,<1.0.0          # Mock HTTP requests (for FRED/ECB API tests)
 freezegun>=1.2.0,<2.0.0           # Freeze time in tests
 factory-boy>=3.3.0,<4.0.0         # Test data factories

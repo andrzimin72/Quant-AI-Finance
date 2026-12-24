@@ -31,11 +31,17 @@ Mission Statement: To democratize institutional-grade quantitative finance by pr
 ### 4. What are its main functions?
 Core Functional Capabilities:
 a) Data Functions: Fetch live market data (FRED, ECB); Bootstrap multi-curve framework (OIS + Forward); Store historical data in PostgreSQL; Stream real-time events via Kafka;
+
 b) Pricing Functions: Analytical pricing (Vasicek, CIR, Hull-White ZCBs); Monte Carlo pricing (Jump-Diffusion caplets); Tree-based pricing (Trinomial tree Bermudans); Volatility surface pricing (SABR); Cached pricing (100-1000x speedup);
+
 c) Calibration Functions: Traditional optimization (L-BFGS-B); AI-driven inverse calibration (<5ms); Bootstrap confidence intervals; Real-time recalibration;
+
 d) Risk Management Functions: Expected Exposure calculation; CVA/DVA/FVA computation; Nested Monte Carlo simulation; Exposure profile generation; Counterparty risk assessment;
+
 e) AI Functions: NLP sentiment parsing (Mistral-24B); Regime classification (SoftLanding/Stagflation/etc.); Sentiment → SDE parameter mapping; Concept drift detection (Mahalanobis); Automatic fallback to classical models; Scenario generation (Latent Diffusion);
+
 f) Greeks Functions: Delta (dP/dr0); Gamma (d²P/dr0²); Vega (dP/dσ); Theta (dP/dt); Rho (dP/dρ); Higher-order sensitivities;
+
 g) Infrastructure Functions: REST API with rate limiting; Async task processing (Celery); Intelligent caching (Redis); Event streaming (Kafka); Metrics collection (Prometheus); Dashboard visualization (Grafana); Model registry (MLflow).
 
 

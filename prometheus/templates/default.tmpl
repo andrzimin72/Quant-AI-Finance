@@ -1,1 +1,17 @@
+{{ define "slack.default.title" -}}
+[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .GroupLabels.alertname }}
+{{- end }}
 
+{{ define "slack.default.text" -}}
+{{ range .Alerts }}
+*Alert:* {{ .Labels.alertname }}
+*Severity:* {{ .Labels.severity }}
+*Team:* {{ .Labels.team }}
+*Description:* {{ .Annotations.description }}
+*Details:*
+  {{ range .Labels.SortedPairs }} • *{{ .Name }}:* `{{ .Value }}`
+  {{ end }}
+*Runbook:* {{ .Labels.runbook }}
+*Dashboard:* {{ .Labels.dashboard }}
+{{ end }}
+{{- end }}

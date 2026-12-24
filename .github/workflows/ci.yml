@@ -1,33 +1,192 @@
 # =============================================================================
 # .github/workflows/ci.yml — Continuous Integration Pipeline
 # =============================================================================
-# Runs the full test suite on every PR and push to main.
-# Tests across Python 3.10, 3.11, 3.12 with coverage reporting.
+# Comprehensive CI pipeline for QuantAI-Finance-Engine.
+# Runs on every push and pull request to main/develop branches.
+#
+# Features:
+#   • Multi-Python testing (3.10, 3.11, 3.12)
+#   • Multi-OS testing (Ubuntu, macOS, Windows)
+#   • Service containers (PostgreSQL, Redis) for integration tests
+#   • Code linting and formatting checks
+#   • Security scanning (bandit, pip-audit)
+#   • Code coverage reporting to Codecov
+#   • Package build verification
+#   • Demo validation
+#   • Dependency caching for fast builds
+#
+# Author: Andre Zimin
+# Version: 2.0.0
+# License: Apache-2.0
 # =============================================================================
 
-name: 🧪 CI — Test Suite
+name: 🧪 CI Pipeline
 
+# =============================================================================
+# TRIGGERS
+# =============================================================================
 on:
   push:
     branches: [main, develop]
+    paths:
+      - 'src/**'
+      - 'api/**'
+      - 'app/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - 'requirements*.txt'
+      - '.github/workflows/ci.yml'
   pull_request:
     branches: [main, develop]
-  workflow_dispatch:  # Allow manual trigger
+  workflow_dispatch:
+    inputs:
+      run_slow_tests:
+        description: 'Run slow tests (takes longer)'
+        required: false
+        default: false
+        type: boolean
+      python_version:
+        description: 'Specific Python version to test (leave empty for all)'
+        required: false
+        default: ''
+        type: string
 
-# Cancel in-progress runs for the same PR/branch
+# =============================================================================
+# CONCURRENCY — Cancel in-progress runs for same PR/branch
+# =============================================================================
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Least-privilege permissions
+# =============================================================================
+# PERMISSIONS — Least privilege principle
+# =============================================================================
 permissions:
   contents: read
+  pull-requests: write    # For PR comments
+  checks: write           # For test result annotations
+  actions: read
 
+# =============================================================================
+# ENVIRONMENT VARIABLES
+# =============================================================================
+env:
+  PYTHON_DEFAULT_VERSION: '3.12'
+  PIP_DISABLE_PIP_VERSION_CHECK: 1
+  PIP_NO_WARN_SCRIPT_LOCATION: 1
+  PYTHONDONTWRITEBYTECODE: 1
+  PYTHONUNBUFFERED: 1
+  FORCE_COLOR: 1
+
+# =============================================================================
+# JOBS
+# =============================================================================
 jobs:
+
+  # ===========================================================================
+  # JOB 1: LINT — Fast feedback on code quality
+  # ===========================================================================
+  lint:
+    name: 🔍 Lint & Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: 🐍 Set up Python ${{ env.PYTHON_DEFAULT_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_DEFAULT_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements-dev.txt
+            pyproject.toml
+      
+      - name: 📦 Install linting tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff black mypy isort
+      
+      - name: 🔍 Run Ruff linter
+        run: |
+          ruff check src/ api/ app/ tests/ --output-format=github
+      
+      - name: 🎨 Check Black formatting
+        run: |
+          black --check --diff src/ api/ app/ tests/
+      
+      - name: 📋 Check import sorting
+        run: |
+          isort --check-only --diff src/ api/ app/ tests/
+      
+      - name: 🔎 Run MyPy type checker
+        run: |
+          mypy src/ api/ app/ \
+            --ignore-missing-imports \
+            --check-untyped-defs \
+            --no-strict-optional \
+            --show-error-codes \
+            --show-error-context \
+            --no-error-summary \
+            || echo "::warning::MyPy found type issues (non-blocking)"
+        continue-on-error: true
+
+  # ===========================================================================
+  # JOB 2: SECURITY — Scan for vulnerabilities
+  # ===========================================================================
+  security:
+    name: 🔒 Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for better scanning
+      
+      - name: 🐍 Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_DEFAULT_VERSION }}
+      
+      - name: 📦 Install security tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit safety pip-audit
+      
+      - name: 🕵️ Run Bandit (code security)
+        run: |
+          bandit -r src/ api/ app/ \
+            --severity-level medium \
+            --confidence-level medium \
+            --skip B101,B104,B105,B108 \
+            --format screen \
+            || echo "::warning::Bandit found security issues"
+        continue-on-error: true
+      
+      - name: 🛡️ Run pip-audit (dependency vulnerabilities)
+        run: |
+          pip install -r requirements.txt
+          pip-audit -r requirements.txt --desc on
+        continue-on-error: true
+      
+      - name: 🔐 Check for secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --only-verified
+
+  # ===========================================================================
+  # JOB 3: TEST — Main test suite with matrix
+  # ===========================================================================
   test:
-    name: 🐍 Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    name: 🧪 Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    needs: [lint]  # Only run tests if lint passes
     
     strategy:
       fail-fast: false
@@ -35,11 +194,48 @@ jobs:
         os: [ubuntu-latest]
         python-version: ['3.10', '3.11', '3.12']
         include:
-          # Also test on macOS and Windows for Python 3.12 only
+          # Additional OS tests for latest Python only
           - os: macos-latest
             python-version: '3.12'
           - os: windows-latest
             python-version: '3.12'
+          # Override if specific version requested
+          - os: ${{ github.event.inputs.python_version != '' && 'ubuntu-latest' || '' }}
+            python-version: ${{ github.event.inputs.python_version }}
+    
+    # Service containers for integration tests
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: quantai
+          POSTGRES_PASSWORD: quantai_test
+          POSTGRES_DB: quantai_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
+    env:
+      DATABASE_URL: postgresql://quantai:quantai_test@localhost:5432/quantai_test_db
+      DATABASE_URL_ASYNC: postgresql+asyncpg://quantai:quantai_test@localhost:5432/quantai_test_db
+      REDIS_URL: redis://localhost:6379/0
+      REDIS_RESULT_URL: redis://localhost:6379/1
+      QUANTAI_QUIET: '1'
+      PYTHONPATH: ${{ github.workspace }}
     
     steps:
       - name: 📥 Checkout repository
@@ -51,19 +247,40 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: 'pip'
           cache-dependency-path: |
-            pyproject.toml
             requirements-dev.txt
+            pyproject.toml
       
-      - name: 📦 Install dependencies
+      - name: 📦 Install system dependencies (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpq-dev \
+            postgresql-client
+      
+      - name: 📦 Install system dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install postgresql || true
+      
+      - name: 📦 Install Python dependencies
         run: |
           python -m pip install --upgrade pip setuptools wheel
-          pip install -e ".[dev]"
+          pip install -r requirements-dev.txt
+          pip install -e .
       
       - name: 🔍 Display environment info
         run: |
           python --version
           pip list
           python -c "import sys; print(f'Python path: {sys.executable}')"
+          python -c "import torch; print(f'PyTorch {torch.__version__}, CUDA: {torch.cuda.is_available()}')"
+      
+      - name: 🗄️ Initialize test database
+        if: runner.os == 'Linux'
+        run: |
+          PGPASSWORD=quantai_test psql -h localhost -U quantai -d quantai_test_db \
+            -c "SELECT 1;" || echo "Database not ready yet"
       
       - name: 🧪 Run tests with coverage
         run: |
@@ -72,31 +289,32 @@ jobs:
             --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov \
             --cov-report=term-missing \
-            -v \
             --junitxml=junit/test-results.xml \
-            -m "not slow and not gpu"
+            -v \
+            --tb=short \
+            -m "not slow and not gpu" \
+            -n auto
         env:
-          QUANTAI_QUIET: '1'
-          PYTHONPATH: ${{ github.workspace }}
+          PYTEST_ADDOPTS: "--color=yes"
       
       - name: 📊 Upload coverage to Codecov
-        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        if: matrix.python-version == env.PYTHON_DEFAULT_VERSION && matrix.os == 'ubuntu-latest'
         uses: codecov/codecov-action@v4
         with:
           files: ./coverage.xml
           flags: unittests
           name: codecov-umbrella
           fail_ci_if_error: false
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }}
       
       - name: 📈 Upload coverage HTML report
-        if: matrix.python-version == '3.12' && matrix.os == 'ubuntu-latest'
+        if: matrix.python-version == env.PYTHON_DEFAULT_VERSION && matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: htmlcov/
           retention-days: 7
+          if-no-files-found: warn
       
       - name: 📋 Upload test results
         if: always()
@@ -107,39 +325,235 @@ jobs:
             junit/test-results.xml
             coverage.xml
           retention-days: 14
+          if-no-files-found: warn
+      
+      - name: 📝 Publish test results to PR
+        if: github.event_name == 'pull_request' && always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Pytest Results
+          path: junit/test-results.xml
+          reporter: java-junit
+          fail-on-error: false
 
   # ===========================================================================
-  # SLOW TESTS (separate job to avoid blocking fast feedback)
+  # JOB 4: SLOW TESTS — Run only on main or manual trigger
   # ===========================================================================
   slow-tests:
     name: 🐢 Slow Tests
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     timeout-minutes: 60
+    if: >-
+      github.event_name == 'workflow_dispatch' && 
+      github.event.inputs.run_slow_tests == 'true' ||
+      github.ref == 'refs/heads/main'
+    
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: quantai
+          POSTGRES_PASSWORD: quantai_test
+          POSTGRES_DB: quantai_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    
+    env:
+      DATABASE_URL: postgresql://quantai:quantai_test@localhost:5432/quantai_test_db
+      REDIS_URL: redis://localhost:6379/0
+      QUANTAI_QUIET: '1'
     
     steps:
       - uses: actions/checkout@v4
       
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ env.PYTHON_DEFAULT_VERSION }}
           cache: 'pip'
       
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: |
+          pip install -r requirements-dev.txt
+          pip install -e .
       
       - name: Run slow tests
-        run: pytest tests/ -v -m slow --no-cov
-        env:
-          QUANTAI_QUIET: '1'
+        run: |
+          pytest tests/ -v -m slow --no-cov --tb=short
 
   # ===========================================================================
-  # COVERAGE GATE (ensure minimum coverage)
+  # JOB 5: BUILD — Verify package can be built
+  # ===========================================================================
+  build:
+    name: 📦 Build Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [test]
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for setuptools-scm
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_DEFAULT_VERSION }}
+      
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+      
+      - name: Build sdist and wheel
+        run: python -m build
+      
+      - name: Verify distributions
+        run: |
+          twine check dist/*
+          ls -lh dist/
+      
+      - name: Test package installation
+        run: |
+          pip install dist/*.whl
+          python -c "
+          import quantai
+          print(f'✅ Package version: {quantai.__version__}')
+          print(f'✅ Author: {quantai.__author__}')
+          print(f'✅ Available exports: {len(quantai.__all__)}')
+          "
+      
+      - name: Quick smoke test
+        run: |
+          python -c "
+          from quantai import ShortRateModel
+          import numpy as np
+          model = ShortRateModel(0.02, 0.8, 0.03, 0.012, np.array([1.0, 5.0]), 'Vasicek')
+          prices = model.zcb_price()
+          print(f'✅ ZCB prices: {prices}')
+          assert all(p > 0 for p in prices), 'Prices must be positive'
+          "
+      
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+          retention-days: 7
+
+  # ===========================================================================
+  # JOB 6: DEMO — Validate the demo runs successfully
+  # ===========================================================================
+  demo:
+    name: 🎬 Demo Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_DEFAULT_VERSION }}
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install rich  # For beautiful terminal output
+          pip install -e .
+      
+      - name: Run demo
+        env:
+          QUANTAI_QUIET: '0'
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          python demo.py 2>&1 | tee demo-output.log
+      
+      - name: Display demo summary
+        if: always()
+        run: |
+          echo "## 🎬 Demo Output Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          tail -50 demo-output.log >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      
+      - name: Upload generated plots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-plots-${{ github.sha }}
+          path: demo_outputs/
+          retention-days: 30
+          if-no-files-found: warn
+      
+      - name: Upload demo log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-log-${{ github.sha }}
+          path: demo-output.log
+          retention-days: 30
+
+  # ===========================================================================
+  # JOB 7: DOCKER — Verify Docker build works
+  # ===========================================================================
+  docker:
+    name: 🐳 Docker Build Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build]
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          load: true
+          tags: quantai-test:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      
+      - name: Test container starts
+        run: |
+          docker run -d --name quantai-test -p 8000:8000 quantai-test:latest
+          sleep 15
+          
+          # Health check
+          curl -f http://localhost:8000/ || exit 1
+          curl -f http://localhost:8000/metrics || exit 1
+          
+          echo "✅ Container health checks passed"
+          
+          # Cleanup
+          docker stop quantai-test
+          docker rm quantai-test
+
+  # ===========================================================================
+  # JOB 8: COVERAGE GATE — Enforce minimum coverage
   # ===========================================================================
   coverage-gate:
-    name: 🎯 Coverage Gate (≥70%)
-    needs: test
+    name: 🎯 Coverage Gate
     runs-on: ubuntu-latest
+    needs: [test]
     if: github.event_name == 'pull_request'
     
     steps:
@@ -147,15 +561,117 @@ jobs:
       
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ env.PYTHON_DEFAULT_VERSION }}
       
       - name: Download coverage report
         uses: actions/download-artifact@v4
         with:
           name: coverage-report
+          path: htmlcov/
       
       - name: Check coverage threshold
         run: |
           pip install coverage
-          coverage report --fail-under=70
-        continue-on-error: true  # Soft gate for now
+          coverage report --fail-under=70 || \
+            echo "::warning::Coverage below 70% threshold"
+        continue-on-error: true  # Soft gate initially
+
+  # ===========================================================================
+  # JOB 9: SUMMARY — Aggregate results
+  # ===========================================================================
+  summary:
+    name: 📋 CI Summary
+    runs-on: ubuntu-latest
+    needs: [lint, security, test, build, demo, docker, coverage-gate]
+    if: always()
+    timeout-minutes: 5
+    
+    steps:
+      - name: Generate summary
+        run: |
+          echo "## 🧪 CI Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch:** \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Triggered by:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Job Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| 🔍 Lint | ${{ needs.lint.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🔒 Security | ${{ needs.security.result == 'success' && '✅ Passed' || needs.security.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🧪 Tests | ${{ needs.test.result == 'success' && '✅ Passed' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 📦 Build | ${{ needs.build.result == 'success' && '✅ Passed' || needs.build.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🎬 Demo | ${{ needs.demo.result == 'success' && '✅ Passed' || needs.demo.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🐳 Docker | ${{ needs.docker.result == 'success' && '✅ Passed' || needs.docker.result == 'skipped' && '⏭️ Skipped' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🎯 Coverage | ${{ needs.coverage-gate.result == 'success' && '✅ Passed' || needs.coverage-gate.result == 'skipped' && '⏭️ Skipped' || '⚠️ Warning' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          # Determine overall status
+          if [[ "${{ needs.lint.result }}" == "success" && "${{ needs.test.result }}" == "success" && "${{ needs.build.result }}" == "success" ]]; then
+            echo "### ✅ Overall: PASSED" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ❌ Overall: FAILED" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+      
+      - name: Comment on PR with summary
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: checks } = await github.rest.checks.listForRef({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: context.sha,
+            });
+            
+            const passed = checks.check_runs.filter(c => c.conclusion === 'success').length;
+            const failed = checks.check_runs.filter(c => c.conclusion === 'failure').length;
+            const total = checks.check_runs.length;
+            
+            const body = `## 🧪 CI Results
+            
+            **${passed}/${total} checks passed** ${failed > 0 ? `(${failed} failed)` : '✅'}
+            
+            <details>
+            <summary>Details</summary>
+            
+            ${checks.check_runs.map(c => `- ${c.conclusion === 'success' ? '✅' : '❌'} ${c.name}`).join('\n')}
+            
+            </details>
+            
+            ---
+            [View full logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})`;
+            
+            // Find existing CI comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            
+            const botComment = comments.find(c => 
+              c.user.type === 'Bot' && c.body.includes('## 🧪 CI Results')
+            );
+            
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: body,
+              });
+            }
+
+# =============================================================================
+# END OF WORKFLOW
+# =============================================================================

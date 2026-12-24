@@ -234,7 +234,7 @@ updates:
 #   • Close stale PRs automatically
 #
 # To manage Dependabot:
-#   • View PRs: https://github.com/sara/quantai-finance-engine/pulls
+#   • View PRs: https://github.com/andrzimin72/quant-ai-finance/pulls
 #   • Configure: Settings → Code security → Dependabot
 #   • Disable: Delete this file
 #

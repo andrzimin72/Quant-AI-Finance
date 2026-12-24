@@ -1,4 +1,4 @@
-## 🚀 QuantAI-Finance-Engine — One-Page Pitch
+## 🚀 Quant AI Finance - One-Page Pitch
 
 ### The Problem
 Quantitative finance faces three unsolved challenges:

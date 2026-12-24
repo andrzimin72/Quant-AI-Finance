@@ -1,0 +1,269 @@
+# pyproject.toml
+# =============================================================================
+# QuantAI-Finance-Engine - Modern Python Package Configuration (PEP 621)
+# =============================================================================
+# This file defines the project metadata, dependencies, build system,
+# and tool configurations for the QuantAI Finance Engine.
+#
+# Install with:  pip install -e .
+# Install all:   pip install -e ".[all]"
+# Install dev:   pip install -e ".[dev]"
+# =============================================================================
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel>=0.41.0"]
+build-backend = "setuptools.build_meta"
+
+# =============================================================================
+# PROJECT METADATA
+# =============================================================================
+[project]
+name = "quantai-finance-engine"
+version = "2.0.0"
+description = "An AI-native, production-grade quantitative finance platform combining classical stochastic calculus, deep learning, NLP, and modern DevOps."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Sara", email = "sara@example.com"}
+]
+maintainers = [
+    {name = "Sara", email = "sara@example.com"}
+]
+keywords = [
+    "quantitative-finance",
+    "interest-rate-models",
+    "vasicek",
+    "hull-white",
+    "sabr",
+    "machine-learning",
+    "pytorch",
+    "deep-learning",
+    "nlp",
+    "mistral",
+    "xva",
+    "counterparty-risk",
+    "trading",
+    "risk-management"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+# =============================================================================
+# CORE DEPENDENCIES
+# =============================================================================
+dependencies = [
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "scipy>=1.10.0",
+    "matplotlib>=3.7.0",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "psutil>=5.9.0",
+]
+
+# =============================================================================
+# OPTIONAL DEPENDENCY GROUPS
+# =============================================================================
+[project.optional-dependencies]
+
+# Deep Learning & AI
+ml = [
+    "torch>=2.0.0",
+    "transformers>=4.30.0",
+    "bitsandbytes>=0.41.0",
+    "scikit-learn>=1.3.0",
+]
+
+# Quantitative Finance
+quant = [
+    "QuantLib>=1.31",
+]
+
+# Web Framework & API
+api = [
+    "fastapi>=0.100.0",
+    "uvicorn[standard]>=0.23.0",
+    "pydantic>=2.0.0",
+    "streamlit>=1.25.0",
+    "plotly>=5.15.0",
+    "slowapi>=0.1.9",
+]
+
+# Data APIs
+data = [
+    "fredapi>=0.5.0",
+]
+
+# Streaming & Messaging
+streaming = [
+    "confluent-kafka>=2.1.0",
+]
+
+# Caching & Task Queue
+cache = [
+    "redis>=5.0.0",
+    "celery>=5.3.0",
+    "flower>=2.0.0",
+]
+
+# Observability
+observability = [
+    "prometheus-client>=0.17.0",
+    "prometheus-fastapi-instrumentator>=6.1.0",
+    "mlflow>=2.5.0",
+]
+
+# Development & Testing
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-xdist>=3.3.0",
+    "httpx>=0.24.0",
+    "ruff>=0.1.0",
+    "black>=23.0.0",
+    "mypy>=1.5.0",
+    "pre-commit>=3.4.0",
+    "ipython>=8.0.0",
+    "jupyter>=1.0.0",
+]
+
+# Install everything
+all = [
+    "quantai-finance-engine[ml,quant,api,data,streaming,cache,observability,dev]",
+]
+
+# =============================================================================
+# CLI ENTRY POINTS
+# =============================================================================
+[project.scripts]
+quantai-demo = "demo:main"
+quantai-api = "uvicorn:run"
+
+[project.urls]
+Homepage = "https://github.com/sara/quantai-finance-engine"
+Documentation = "https://github.com/sara/quantai-finance-engine#readme"
+Repository = "https://github.com/sara/quantai-finance-engine"
+Issues = "https://github.com/sara/quantai-finance-engine/issues"
+Changelog = "https://github.com/sara/quantai-finance-engine/blob/main/CHANGELOG.md"
+
+# =============================================================================
+# SETUPTOOLS CONFIGURATION
+# =============================================================================
+[tool.setuptools]
+packages = ["src", "api", "app"]
+package-dir = {"" = "."}
+
+[tool.setuptools.package-data]
+"*" = ["py.typed", "*.yaml", "*.yml"]
+
+# =============================================================================
+# TOOL CONFIGURATIONS
+# =============================================================================
+
+# Ruff - Fast Python linter (replaces flake8, isort, pyupgrade)
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "api", "app", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "N",   # pep8-naming
+]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+    "B008",  # do not perform function calls in argument defaults
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "api", "app"]
+
+# Black - Code formatter
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+include = '\.pyi?$'
+
+# MyPy - Static type checker
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+check_untyped_defs = true
+ignore_missing_imports = true
+exclude = [
+    "build/",
+    "dist/",
+    ".venv/",
+    "notebooks/",
+]
+
+# Pytest - Testing framework
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-v",
+    "--strict-markers",
+    "--tb=short",
+    "--cov=src",
+    "--cov-report=term-missing",
+    "--cov-report=html:htmlcov",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "gpu: marks tests that require GPU",
+]
+asyncio_mode = "auto"
+
+# Coverage.py
+[tool.coverage.run]
+source = ["src", "api"]
+omit = [
+    "*/tests/*",
+    "*/demo.py",
+    "*/__init__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "if __name__ == .__main__.",
+    "raise NotImplementedError",
+    "pass",
+    "except ImportError:",
+]
+fail_under = 70
+show_missing = true
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

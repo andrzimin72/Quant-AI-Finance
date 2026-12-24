@@ -1,0 +1,350 @@
+================================================================================
+QuantAI-Finance-Engine — Project Structure
+================================================================================
+An AI-native, production-grade quantitative finance platform combining
+classical stochastic calculus, deep learning, NLP, and modern DevOps.
+
+Author    : Andre Zimin
+Version   : 2.0.0
+License   : Apache-2.0
+Python    : >=3.10
+Status    : Production-Ready
+================================================================================
+
+QuantAI-Finance-Engine/
+│
+├── 📄 README.md                          # 📘 Project documentation & quickstart
+├── 📄 LICENSE                            # ⚖️ MIT License
+├── 📄 CONTRIBUTING.md                    # 🤝 Contribution guidelines
+├── 📄 CHANGELOG.md                       # 📜 Version history
+├── 📄 CODE_OF_CONDUCT.md                 # 🤝 Community standards
+├── 📄 SECURITY.md                        # 🔒 Security policy
+│
+├── 📄 pyproject.toml                     # 📦 Modern Python packaging (PEP 621)
+├── 📄 setup.py                           # 🔧 Legacy setuptools compatibility
+├── 📄 setup.cfg                          # 🔧 Legacy config (optional)
+├── 📄 MANIFEST.in                        # 📦 Package distribution manifest
+├── 📄 requirements.txt                   # 📋 Pip requirements (auto-generated)
+├── 📄 requirements-dev.txt               # 📋 Dev dependencies
+│
+├── 📄 Makefile                           # 🛠️ Convenience commands (make help)
+├── 📄 project_structure.txt              # 🗺️ This file — architecture blueprint
+│
+├── 📄 .gitignore                         # 🚫 Git ignore rules
+├── 📄 .dockerignore                      # 🚫 Docker ignore rules
+├── 📄 .env.example                       # 🔑 Environment variable template
+├── 📄 .pre-commit-config.yaml            # 🪝 Pre-commit hooks configuration
+├── 📄 py.typed                           # 🏷️ PEP 561 marker for typed package
+│
+├── 📄 demo.py                            # 🎬 Interactive end-to-end demonstration
+├── 📄 interactive_exploration.py         # Interactive terminal application without launching the web stack
+│
+├── 📁 src/                               # 🧠 Core source code (Python package)
+│   ├── 📄 __init__.py                    # Package metadata & version
+│   │
+│   ├── 📁 classical/                     # 🧮 Foundational stochastic calculus
+│   │   ├── 📄 __init__.py                # Public API facade
+│   │   ├── 📄 shortrate.py               # Vasicek, CIR, Hull-White models
+│   │   └── 📄 main.py                    # Calibration & yield curve bootstrapping
+│   │
+│   ├── 📁 modern/                        # 🏦 Post-2008 industry standards
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 torch_dual_curve.py        # Multi-curve (OIS + Forward) bootstrapper
+│   │   ├── 📄 trinomial_tree.py          # Bermudan swaptions (backward induction)
+│   │   └── 📄 quantlib_bermudan.py       # QuantLib C++ wrapper
+│   │
+│   ├── 📁 ai_ml/                         # 🤖 Deep learning & autodiff
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 ai_calibration.py          # Inverse NN for instant calibration
+│   │   ├── 📄 torch_greeks.py            # PyTorch autodiff for exact Greeks
+│   │   └── 📄 deep_hedging.py            # RL-based optimal hedging policies
+│   │
+│   ├── 📁 advanced_sde/                  # 📐 Extreme risk & volatility surfaces
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 jump_diffusion.py          # Poisson jumps for market crashes
+│   │   └── 📄 sabr_calibration.py        # Stochastic volatility smile (Hagan)
+│   │
+│   ├── 📁 nlp_bridge/                    # 🗣️ NLP-to-Quant nexus (Mistral 24B)
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 sentiment_parser.py        # LLM parses Fed/ECB speeches
+│   │   ├── 📄 quant_bridge.py            # Maps sentiment → SDE parameters
+│   │   └── 📄 live_feed_simulation.py    # Simulates real-time news flow
+│   │
+│   ├── 📁 generative_ai/                 # 💭 Non-parametric scenario generation
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 yield_curve_diffusion.py   # Latent Diffusion Model (PCA-based)
+│   │
+│   ├── 📁 risk/                          # 🛡️ Counterparty credit risk
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 xva_engine.py              # CVA, Expected Exposure (Nested MC)
+│   │
+│   ├── 📁 data/                          # 📊 Live data integration
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 live_data.py               # FRED API (USD/SOFR)
+│   │   └── 📄 ecb_data.py                # ECB SDMX API (EUR/€STR)
+│   │
+│   ├── 📁 streaming/                     # 📡 Event-driven architecture
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 news_producer.py           # Kafka producer (simulated news feed)
+│   │   ├── 📄 ai_quant_worker.py         # Basic AI worker
+│   │   └── 📄 safe_ai_worker.py          # Drift-aware AI worker (with fallback)
+│   │
+│   ├── 📁 mlops/                         # 🔍 AI observability & governance
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 drift_monitor.py           # Mahalanobis distance regime detection
+│   │   └── 📄 experiment_tracker.py      # MLflow integration
+│   │
+│   ├── 📁 cache/                         # 🎯 Redis caching layer
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 pricing_cache.py           # Cache decorator with hit/miss tracking
+│   │
+│   ├── 📁 tasks/                         # ⚡ Celery async task queue
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 celery_app.py              # Celery application configuration
+│   │   └── 📄 xva_tasks.py               # Async XVA calculation tasks
+│   │
+│   └── 📁 middleware/                    # 🛡️ API middleware
+│       ├── 📄 __init__.py
+│       └── 📄 rate_limit.py              # Rate limiting with slowapi
+│
+├── 📁 api/                               # ⚡ FastAPI REST backend
+│   ├── 📄 __init__.py
+│   └── 📄 main.py                        # Endpoints + Prometheus + Redis + Celery
+│
+├── 📁 app/                               # 🎨 Streamlit frontend
+│   ├── 📄 __init__.py
+│   └── 📄 streamlit_app.py               # 6-tab interactive dashboard
+│
+├── 📁 tests/                             # 🧪 Comprehensive test suite (100+ tests)
+│   ├── 📄 __init__.py
+│   ├── 📄 conftest.py                    # Shared pytest fixtures
+│   │
+│   ├── 📁 test_classical/
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 test_shortrate.py          # Vasicek, CIR, Hull-White tests
+│   │   └── 📄 test_calibration.py        # Bootstrap calibration tests
+│   │
+│   ├── 📁 test_modern/
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 test_dual_curve.py         # Multi-curve bootstrapping tests
+│   │   └── 📄 test_trinomial_tree.py     # Bermudan pricing tests
+│   │
+│   ├── 📁 test_ai_ml/
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 test_ai_calibration.py     # Inverse NN tests
+│   │   ├── 📄 test_torch_greeks.py       # Autodiff Greeks tests
+│   │   └── 📄 test_deep_hedging.py       # RL hedging tests
+│   │
+│   ├── 📁 test_advanced_sde/
+│   │   ├── 📄 __init__.py
+│   │   ├── 📄 test_jump_diffusion.py     # Poisson jumps tests
+│   │   └── 📄 test_sabr.py               # Stochastic volatility tests
+│   │
+│   ├── 📁 test_risk/
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 test_xva.py                # CVA/EE tests
+│   │
+│   ├── 📁 test_nlp_bridge/
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 test_quant_bridge.py       # NLP→Quant mapping tests
+│   │
+│   ├── 📁 test_mlops/
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 test_drift_monitor.py      # Regime detection tests
+│   │
+│   ├── 📁 test_cache/
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 test_pricing_cache.py      # Redis caching tests
+│   │
+│   ├── 📁 test_middleware/
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 test_rate_limit.py         # Rate limiting tests
+│   │
+│   ├── 📁 test_api/
+│   │   ├── 📄 __init__.py
+│   │   └── 📄 test_endpoints.py          # FastAPI endpoint tests
+│   │
+│   └── 📁 test_integration/
+│       ├── 📄 __init__.py
+│       └── 📄 test_end_to_end.py         # Full pipeline integration tests
+│
+├── 📁 db/
+│   ├── __init__.py                       # Package exports
+│   ├── base.py                           # Base class & mixins
+│   ├── connection.py                     # Engine & session setup
+│   └── 📁 models/
+│       ├── __init__.py                   # Model exports
+│       ├── market.py                     # Market data tables
+│       ├── model_config.py               # Model configurations
+│       ├── pricing.py                    # Pricing, XVA, Greeks
+│       ├── nlp.py                        # NLP pipeline
+│       ├── infrastructure.py             # Cache, tasks, Kafka
+│       └── mlops.py                      # MLflow, drift, metrics
+│
+├── 📁 database/                          # 📊 Data base
+│   ├── .env.db                           # Docker file
+│   ├── docker-compose.db.yml             # Data base schema
+│   └── schema.sql
+│
+├── 📁 data/                              # 📊 Data storage (gitignored)
+│   ├── 📁 market_data/                   # Raw FRED/ECB data
+│   └── 📁 outputs/                       # Generated CSVs, plots, models
+│
+├── 📁 demo_outputs/                      # 🖼️ Plots generated by demo.py (gitignored)
+│
+├── 📁 prometheus/                        # 📈 # Main Prometheus config
+│   ├── 📄 prometheus.yml                 # Alert rules (Scrape targets for Prometheus)
+│   ├── 📄 alerts.yml
+│   ├── 📁 alerts/                        # Organized alert files (NEW)
+│   │   ├── api_alerts.yml                # API-related alerts
+│   │   ├── cache_alerts.yml              # Redis cache alerts
+│   │   ├── ai_ml_alerts.yml              # AI/ML pipeline alerts
+│   │   ├── infrastructure_alerts.yml     # System resource alerts
+│   │   ├── database_alerts.yml           # PostgreSQL alerts
+│   │   ├── kafka_alerts.yml              # Kafka streaming alerts
+│   │   └── celery_alerts.yml             # Celery task queue alerts
+│   ├── recording_rules.yml               # Pre-computed metrics (NEW)
+│   └── alertmanager.yml                  # Alert routing (NEW)
+│
+├── 📁 grafana/                           # 📊 Dashboard provisioning (optional)
+│   └── 📁 dashboards/                    # Pre-built Grafana JSON dashboards
+│       ├── 01_platform_overview.json     # Main "at-a-glance" dashboard
+│       ├── 02_api_cache_performance.json # API + Redis cache monitoring
+│       ├── 03_ai_ml_pipeline.json        # AI/ML + Risk metrics
+│       └── 04_infrastructure.json        # System & container health│
+│
+├── 📁 mlruns/                            # 🧪 MLflow experiment logs (gitignored)
+│
+├── 📁 htmlcov/                           # 📊 Coverage reports (gitignored)
+│
+├── 📁 dist/                              # 📦 Built packages (gitignored)
+│
+├── 📁 build/                             # 🔨 Build artifacts (gitignored)
+│
+├── 📁 scripts/
+│   ├── 📁 health/                        # Health & monitoring
+│   │   ├── health_check.sh               # Full platform health check
+│   │   ├── check_disk_space.sh           # Disk space monitor
+│   │   └── check_service_ports.sh        # Port availability check
+│   │
+│   ├── 📁 backup/                        # Backup & recovery
+│   │   ├── backup.sh                     # Full backup
+│   │   ├── restore.sh                    # Restore from backup
+│   │   ├── test_backup.sh                # Verify backup integrity
+│   │   └── cleanup_old_backups.sh        # Remove old backups
+│   │
+│   ├── 📁 maintenance/                   # Maintenance tasks
+│   │   ├── cleanup_cache.py              # Redis cache cleanup
+│   │   ├── warm_cache.py                 # Pre-warm cache
+│   │   ├── vacuum_database.sh            # PostgreSQL vacuum
+│   │   ├── rotate_logs.sh                # Log rotation
+│   │   └── reset_database.sh             # Dev database reset
+│   │
+│   ├── 📁 data/                          # Data operations
+│   │   ├── ingest_market_data.py         # Fetch from FRED/ECB
+│   │   └── export_data.py                # Export to CSV/Parquet
+│   │
+│   ├── 📁 ai/                            # AI/ML operations
+│   │   ├── retrain_drift_monitor.py      # Retrain drift detector
+│   │   └── cleanup_mlflow.py             # Clean old MLflow runs
+│   │
+│   └── 📁 reports/                       # Reporting
+│       └── generate_daily_report.py      # Daily ops report
+│
+├── 📁docs/
+│      ├── 📄 architecture/               # C4 Model Architecture
+│      ├── 📄 instructions/               # TechnicalWhitepaper + OperationsRunbook + UserGuide
+│      └── 📄 presentation/               # Review + Presentation + Executive Summary
+│
+└── 📁 .github/                           # 🚀 CI/CD automation
+    ├── 📄 FUNDING.yml                    # 💰 Sponsorship configuration
+    ├── 📄 pull_request_template.md       # 📝 PR template
+    ├── 📁 ISSUE_TEMPLATE/
+    │   ├── 📄 bug_report.md              # 🐛 Bug report template
+    │   └── 📄 feature_request.md         # 💡 Feature request template
+    └── 📁 workflows/
+        ├── 📄 ci.yml                     # ✅ Run tests on every PR
+        ├── 📄 demo.yml                   # 🎬 Run demo.py on merge to main
+        ├── 📄 lint.yml                   # 🔍 Run linters on every PR
+        ├── 📄 release.yml                # 📦 Auto-publish to PyPI
+        └── 📄 docker.yml                 # 🐳 Build and push Docker images
+
+================================================================================
+MODULE DESCRIPTIONS
+================================================================================
+
+📦 src/classical/       Foundational stochastic calculus (Vasicek, CIR, Hull-White)
+📦 src/modern/          Post-2008 multi-curve framework & Trinomial Trees
+📦 src/ai_ml/           PyTorch-based deep learning (calibration, Greeks, hedging)
+📦 src/advanced_sde/    Jump-diffusion & SABR stochastic volatility
+📦 src/nlp_bridge/      Mistral-24B NLP → Quantitative parameters mapping
+📦 src/generative_ai/   Latent Diffusion Models for scenario generation
+📦 src/risk/            XVA/CVA counterparty credit risk engine
+📦 src/data/            Live data integration (FRED, ECB)
+📦 src/streaming/       Kafka-based event-driven architecture
+📦 src/mlops/           AI observability (drift monitoring, MLflow)
+📦 src/cache/           Redis caching layer with hit/miss tracking
+📦 src/tasks/           Celery async task queue for long computations
+📦 src/middleware/      FastAPI middleware (rate limiting)
+
+================================================================================
+TECHNOLOGY STACK
+================================================================================
+
+🧮 Mathematics       NumPy, SciPy, QuantLib
+🧠 Deep Learning     PyTorch, Transformers, BitsAndBytes
+🤖 NLP               Mistral Small 24B (QLoRA)
+💭 Generative AI     Latent Diffusion Models
+📊 Visualization     Matplotlib, Plotly
+🌐 Web Framework     FastAPI, Streamlit
+📡 Streaming         Apache Kafka (KRaft mode)
+🎯 Caching           Redis
+⚡ Task Queue        Celery
+📈 Observability     Prometheus, Grafana, MLflow
+🛡️ Rate Limiting     slowapi
+🐳 Containerization  Docker, Docker Compose
+🧪 Testing           pytest, pytest-cov, httpx
+🔍 Linting           ruff, black, mypy
+🚀 CI/CD             GitHub Actions
+
+================================================================================
+KEY COMMANDS (via Makefile)
+================================================================================
+
+make help              Show all available commands
+make setup             Complete setup (venv + all deps)
+make install-all       Install with all dependencies
+make demo              Run the interactive demonstration
+make api               Start FastAPI backend (port 8000)
+make streamlit         Start Streamlit dashboard (port 8501)
+make infra             Start infrastructure (Kafka, Redis, etc.)
+make celery            Start Celery worker for async tasks
+make flower            Start Flower monitoring UI (port 5555)
+make mlflow            Start MLflow UI (port 5000)
+make all               Start the complete platform
+make test              Run full test suite with coverage
+make lint              Run linters
+make format            Auto-format code
+make quality           Run all quality checks
+make clean             Clean build artifacts
+make clean-all         Deep clean (including Docker)
+make build             Build package for distribution
+make publish           Publish to PyPI
+
+================================================================================
+ACCESS POINTS (when running)
+================================================================================
+
+🌐 FastAPI Backend     http://localhost:8000
+📚 API Documentation   http://localhost:8000/docs
+🎨 Streamlit UI        http://localhost:8501
+📊 Grafana             http://localhost:3000 (admin/admin)
+📈 Prometheus          http://localhost:9090
+🧪 MLflow              http://localhost:5000
+🌸 Flower              http://localhost:5555
+📡 Kafka               localhost:9092
+🎯 Redis               localhost:6379
+
+================================================================================
+END OF FILE
+================================================================================

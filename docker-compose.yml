@@ -1,0 +1,631 @@
+# =============================================================================
+# docker-compose.yml — QuantAI-Finance-Engine Infrastructure Stack
+# =============================================================================
+# Complete orchestration for the AI-native quantitative finance platform.
+#
+# Services:
+#   Core:        Kafka, Redis, PostgreSQL
+#   Monitoring:  Prometheus, Grafana, Alertmanager
+#   Workers:     Celery Worker, Celery Beat, Flower
+#   ML:          MLflow
+#   Exporters:   Redis, PostgreSQL, Kafka, Node
+#   Optional:    pgAdmin (via --profile tools)
+#
+# Usage:
+#   docker-compose up -d                    # Start all core services
+#   docker-compose --profile tools up -d    # Start with pgAdmin
+#   docker-compose ps                       # Check status
+#   docker-compose logs -f                  # View logs
+#   docker-compose down -v                  # Stop and remove volumes
+#
+# Author: Andre Zimin
+# Version: 2.0.0
+# =============================================================================
+
+version: '3.8'
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  quantai_network:
+    driver: bridge
+    name: quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      environment: "${ENVIRONMENT:-development}"
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  kafka_data:
+    name: quantai_kafka_data
+  redis_data:
+    name: quantai_redis_data
+  postgres_data:
+    name: quantai_postgres_data
+  prometheus_data:
+    name: quantai_prometheus_data
+  grafana_data:
+    name: quantai_grafana_data
+  alertmanager_data:
+    name: quantai_alertmanager_data
+  mlflow_data:
+    name: quantai_mlflow_data
+  pgadmin_data:
+    name: quantai_pgadmin_data
+
+# =============================================================================
+# SERVICES
+# =============================================================================
+services:
+
+  # ===========================================================================
+  # 📡 KAFKA — Event Streaming (KRaft mode, no Zookeeper)
+  # ===========================================================================
+  kafka:
+    image: bitnami/kafka:latest
+    container_name: quantai_kafka
+    hostname: kafka
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    environment:
+      - KAFKA_ENABLE_KRAFT=yes
+      - KAFKA_CFG_PROCESS_ROLES=broker,controller
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+      - KAFKA_CFG_BROKER_ID=1
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE=true
+      - KAFKA_CFG_NUM_PARTITIONS=3
+      - KAFKA_CFG_DEFAULT_REPLICATION_FACTOR=1
+      - KAFKA_CFG_LOG_RETENTION_HOURS=168
+      - KAFKA_CFG_LOG_SEGMENT_BYTES=1073741824
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_HEAP_OPTS=-Xmx512m -Xms512m
+    volumes:
+      - kafka_data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "streaming"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+  # ===========================================================================
+  # 🎯 REDIS — Caching & Celery Broker
+  # ===========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: quantai_redis
+    hostname: redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1000
+      --loglevel warning
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "cache"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 768M
+
+  # ===========================================================================
+  # 🗄️ POSTGRESQL — Persistent Storage
+  # ===========================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: quantai_postgres
+    hostname: postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quantai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quantai_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-quantai_db}
+      TZ: UTC
+      PGTZ: UTC
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --locale=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-quantai} -d ${POSTGRES_DB:-quantai_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "database"
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+
+  # ===========================================================================
+  # 📈 PROMETHEUS — Metrics Collection
+  # ===========================================================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: quantai_prometheus
+    hostname: prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus/recording_rules.yml:/etc/prometheus/recording_rules.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:9090/-/healthy || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "monitoring"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+  # ===========================================================================
+  # 🚨 ALERTMANAGER — Alert Routing & Notification
+  # ===========================================================================
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: quantai_alertmanager
+    hostname: alertmanager
+    ports:
+      - "${ALERTMANAGER_PORT:-9093}:9093"
+    volumes:
+      - ./prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./prometheus/templates:/etc/alertmanager/templates:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:${ALERTMANAGER_PORT:-9093}'
+    environment:
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - PAGERDUTY_SERVICE_KEY=${PAGERDUTY_SERVICE_KEY:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:9093/-/healthy || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "alerting"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  # ===========================================================================
+  # 📊 GRAFANA — Visualization Dashboard
+  # ===========================================================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: quantai_grafana
+    hostname: grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=http://localhost:${GRAFANA_PORT:-3000}
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource,grafana-piechart-panel
+      - GF_LOG_LEVEL=warn
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards/provisioning/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./grafana/dashboards/provisioning/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "visualization"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # ===========================================================================
+  # 🧪 MLFLOW — Model Registry & Experiment Tracking
+  # ===========================================================================
+  mlflow:
+    image: python:3.12-slim
+    container_name: quantai_mlflow
+    hostname: mlflow
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"
+    command: >
+      bash -c "pip install --no-cache-dir mlflow psycopg2-binary &&
+               mlflow server
+               --host 0.0.0.0
+               --port 5000
+               --backend-store-uri postgresql://${POSTGRES_USER:-quantai}:${POSTGRES_PASSWORD:-quantai_dev_password}@postgres:5432/${POSTGRES_DB:-quantai_db}
+               --default-artifact-root /mlflow/artifacts
+               --serve-artifacts"
+    volumes:
+      - mlflow_data:/mlflow/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:5000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "mlops"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+  # ===========================================================================
+  # ⚡ CELERY WORKER — Async Task Processing
+  # ===========================================================================
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quantai_celery_worker
+    hostname: celery-worker
+    command: >
+      celery -A src.tasks.celery_app worker
+      --loglevel=info
+      --concurrency=${CELERY_CONCURRENCY:-4}
+      --pool=prefork
+      --max-tasks-per-child=50
+      -Q risk,default
+    volumes:
+      - .:/app:cached
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_RESULT_URL=redis://redis:6379/1
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-quantai}:${POSTGRES_PASSWORD:-quantai_dev_password}@postgres:5432/${POSTGRES_DB:-quantai_db}
+      - DATABASE_URL_ASYNC=postgresql+asyncpg://${POSTGRES_USER:-quantai}:${POSTGRES_PASSWORD:-quantai_dev_password}@postgres:5432/${POSTGRES_DB:-quantai_db}
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+      - QUANTAI_QUIET=1
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "worker"
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+
+  # ===========================================================================
+  # ⏰ CELERY BEAT — Periodic Task Scheduler
+  # ===========================================================================
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quantai_celery_beat
+    hostname: celery-beat
+    command: >
+      celery -A src.tasks.celery_app beat
+      --loglevel=info
+      --schedule=/tmp/celerybeat-schedule
+    volumes:
+      - .:/app:cached
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "scheduler"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # ===========================================================================
+  # 🌸 FLOWER — Celery Monitoring UI
+  # ===========================================================================
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quantai_flower
+    hostname: flower
+    command: >
+      celery -A src.tasks.celery_app flower
+      --port=5555
+      --basic_auth=${FLOWER_USER:-admin}:${FLOWER_PASSWORD:-admin}
+    ports:
+      - "${FLOWER_PORT:-5555}:5555"
+    volumes:
+      - .:/app:cached
+    depends_on:
+      redis:
+        condition: service_healthy
+      celery_worker:
+        condition: service_started
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - PYTHONPATH=/app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:5555/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "monitoring"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # ===========================================================================
+  # 📊 METRIC EXPORTERS — For non-instrumented services
+  # ===========================================================================
+
+  # Redis Exporter
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: quantai_redis_exporter
+    hostname: redis-exporter
+    command:
+      - '--redis.addr=redis://redis:6379'
+    ports:
+      - "9121:9121"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "exporter"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+
+  # PostgreSQL Exporter
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: quantai_postgres_exporter
+    hostname: postgres-exporter
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-quantai}:${POSTGRES_PASSWORD:-quantai_dev_password}@postgres:5432/${POSTGRES_DB:-quantai_db}?sslmode=disable"
+    ports:
+      - "9187:9187"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "exporter"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+
+  # Kafka Exporter
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:latest
+    container_name: quantai_kafka_exporter
+    hostname: kafka-exporter
+    command:
+      - '--kafka.server=kafka:9092'
+    ports:
+      - "9308:9308"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "exporter"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+
+  # Node Exporter (host metrics)
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: quantai_node_exporter
+    hostname: node-exporter
+    command:
+      - '--path.rootfs=/host'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "exporter"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 128M
+
+  # ===========================================================================
+  # 🗃️ PGADMIN — Database Management UI (Optional, via profile)
+  # ===========================================================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: quantai_pgadmin
+    hostname: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@quantai.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'false'
+      PGADMIN_LISTEN_PORT: 80
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:80/misc/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - quantai_network
+    labels:
+      project: "quantai-finance-engine"
+      component: "database-ui"
+    profiles:
+      - tools  # Only starts with `docker-compose --profile tools up`
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+# =============================================================================
+# USAGE EXAMPLES
+# =============================================================================
+#
+# Start all core services:
+#   docker-compose up -d
+#
+# Start with optional tools (pgAdmin):
+#   docker-compose --profile tools up -d
+#
+# View logs for specific service:
+#   docker-compose logs -f postgres
+#
+# Scale Celery workers:
+#   docker-compose up -d --scale celery_worker=4
+#
+# Stop everything:
+#   docker-compose down
+#
+# Stop and remove volumes (DESTRUCTIVE):
+#   docker-compose down -v
+#
+# Check resource usage:
+#   docker stats
+#
+# =============================================================================

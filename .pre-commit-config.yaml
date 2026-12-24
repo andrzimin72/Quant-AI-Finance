@@ -1,0 +1,178 @@
+# =============================================================================
+# .pre-commit-config.yaml — Pre-commit Hooks Configuration
+# =============================================================================
+# Install with:  pip install pre-commit && pre-commit install
+# Run manually:  pre-commit run --all-files
+# Update hooks:  pre-commit autoupdate
+# =============================================================================
+
+# Minimum pre-commit version
+minimum_pre_commit_version: "3.0.0"
+
+# Default language version
+default_language_version:
+  python: python3.10
+
+# Default stages when hooks run
+default_stages: [commit, push]
+
+# Fail fast on first hook error
+fail_fast: false
+
+# =============================================================================
+# REPOSITORIES (hook sources)
+# =============================================================================
+repos:
+  # ---------------------------------------------------------------------------
+  # General file hygiene
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace         # Remove trailing whitespace
+      - id: end-of-file-fixer           # Ensure files end with newline
+      - id: check-yaml                  # Validate YAML syntax
+      - id: check-toml                  # Validate TOML syntax
+      - id: check-json                  # Validate JSON syntax
+      - id: check-added-large-files     # Prevent large files (>5MB)
+        args: ['--maxkb=5000']
+      - id: check-merge-conflict        # Detect merge conflict markers
+      - id: check-case-conflict         # Detect case-insensitive conflicts
+      - id: check-docstring-first       # Docstring before code
+      - id: debug-statements            # Detect debugger imports
+      - id: detect-private-key          # Detect private keys
+      - id: mixed-line-ending           # Enforce consistent line endings
+        args: ['--fix=lf']
+
+  # ---------------------------------------------------------------------------
+  # Python code formatting (Black)
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/psf/black
+    rev: 23.12.1
+    hooks:
+      - id: black
+        language_version: python3.10
+        args:
+          - --line-length=100
+          - --target-version=py310
+
+  # ---------------------------------------------------------------------------
+  # Fast Python linter (Ruff — replaces flake8, isort, pyupgrade)
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.9
+    hooks:
+      - id: ruff
+        args:
+          - --fix
+          - --exit-non-zero-on-fix
+          - --line-length=100
+
+  # ---------------------------------------------------------------------------
+  # Import sorting
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/PyCQA/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args:
+          - --profile=black
+          - --line-length=100
+
+  # ---------------------------------------------------------------------------
+  # Type hints validation
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+      - id: mypy
+        files: ^(src|api|app)/
+        args:
+          - --ignore-missing-imports
+          - --check-untyped-defs
+          - --no-strict-optional
+        additional_dependencies:
+          - types-requests
+          - types-psutil
+          - numpy
+          - pandas
+
+  # ---------------------------------------------------------------------------
+  # Security checks
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.7.7
+    hooks:
+      - id: bandit
+        args:
+          - --severity-level=medium
+          - --confidence-level=medium
+          - --skip=B101  # Allow assert statements in tests
+        files: ^(src|api|app)/
+
+  # ---------------------------------------------------------------------------
+  # Docstring validation
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/pycqa/pydocstyle
+    rev: 6.3.0
+    hooks:
+      - id: pydocstyle
+        args:
+          - --convention=google
+          - --add-ignore=D100,D104,D200,D202,D210,D401
+        files: ^src/
+
+  # ---------------------------------------------------------------------------
+  # Notebook cleaning
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.7.1
+    hooks:
+      - id: nbstripout
+        files: \.ipynb$
+
+  # ---------------------------------------------------------------------------
+  # Docker file linting
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.12.0
+    hooks:
+      - id: hadolint-docker
+        files: Dockerfile
+
+  # ---------------------------------------------------------------------------
+  # Secret detection
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        args: ['--baseline', '.secrets.baseline']
+
+  # ---------------------------------------------------------------------------
+  # Commit message linting
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v3.13.0
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+
+# =============================================================================
+# EXCLUSIONS
+# =============================================================================
+exclude: |
+  (?x)^(
+    .github/.*|
+    docs/.*|
+    build/.*|
+    dist/.*|
+    \.venv/.*|
+    venv/.*|
+    data/.*|
+    demo_outputs/.*|
+    mlruns/.*|
+    notebooks/.*\.ipynb|
+    .*\.min\.js|
+    .*\.min\.css
+  )$

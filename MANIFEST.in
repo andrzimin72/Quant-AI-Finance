@@ -1,0 +1,89 @@
+# =============================================================================
+# MANIFEST.in — Package Distribution Manifest
+# =============================================================================
+# Specifies which non-Python files to include in source distributions (sdist).
+# Modern packaging with pyproject.toml handles most cases, but this file
+# ensures legacy compatibility and explicit control.
+#
+# Build with:  python -m build
+# =============================================================================
+
+# =============================================================================
+# INCLUDE — Essential project files
+# =============================================================================
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include CODE_OF_CONDUCT.md
+include SECURITY.md
+include pyproject.toml
+include setup.py
+include Makefile
+include project_structure.txt
+
+# =============================================================================
+# INCLUDE — Configuration files
+# =============================================================================
+include .env.example
+include .pre-commit-config.yaml
+include docker-compose.yml
+include Dockerfile
+include prometheus/prometheus.yml
+
+# =============================================================================
+# INCLUDE — Type hints marker (PEP 561)
+# =============================================================================
+include src/py.typed
+
+# =============================================================================
+# INCLUDE — Demo and notebooks (useful for users)
+# =============================================================================
+include demo.py
+include interactive_exploration.py
+global-include *.ipynb
+
+# =============================================================================
+# INCLUDE — YAML configuration files
+# =============================================================================
+global-include *.yaml
+global-include *.yml
+
+# =============================================================================
+# EXCLUDE — Development and build artifacts
+# =============================================================================
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude *.so
+global-exclude *.egg
+global-exclude *.egg-info
+global-exclude .DS_Store
+global-exclude Thumbs.db
+
+# Exclude test directories from distribution
+prune tests/
+prune .github/
+prune .pytest_cache/
+prune .mypy_cache/
+prune .ruff_cache/
+prune htmlcov/
+prune .venv/
+prune venv/
+
+# Exclude data and generated outputs
+prune data/
+prune demo_outputs/
+prune mlruns/
+prune logs/
+
+# Exclude IDE and editor files
+global-exclude .idea/*
+global-exclude .vscode/*
+global-exclude *.swp
+global-exclude *.swo
+global-exclude *~
+
+# Exclude environment and secret files
+global-exclude .env
+global-exclude *.pem
+global-exclude *.key

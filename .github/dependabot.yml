@@ -1,10 +1,19 @@
 # =============================================================================
 # .github/dependabot.yml — Automated Dependency Updates
 # =============================================================================
+# Configures Dependabot to automatically create PRs for outdated dependencies.
+# Documentation: https://docs.github.com/en/code-security/dependabot
+#
+# Author: Sara
+# Version: 2.0.0
+# =============================================================================
 
 version: 2
+
 updates:
-  # Python dependencies
+  # ===========================================================================
+  # PYTHON DEPENDENCIES (pip)
+  # ===========================================================================
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
@@ -12,45 +21,221 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
+    
+    # Limit number of open PRs
     open-pull-requests-limit: 10
+    
+    # Reviewers and assignees
     reviewers:
       - "sara"
+    assignees:
+      - "sara"
+    
+    # Labels for categorization
     labels:
       - "dependencies"
       - "python"
+      - "automated"
+    
+    # Commit message format
     commit-message:
       prefix: "chore(deps)"
+      include: "scope"
+    
+    # Versioning strategy
+    versioning-strategy: increase
+    
+    # Allow minor and patch updates automatically
+    # Major updates require manual review
+    allow:
+      - dependency-type: "direct"
+        update-type: "all"
+    
+    # Ignore specific dependencies (if needed)
+    ignore:
+      # Keep numpy < 2.0 for compatibility
+      - dependency-name: "numpy"
+        update-types: ["version-update:semver-major"]
+      # Keep pandas < 3.0
+      - dependency-name: "pandas"
+        update-types: ["version-update:semver-major"]
+      # Keep torch updates manual (complex)
+      - dependency-name: "torch"
+      - dependency-name: "torchvision"
+      - dependency-name: "torchaudio"
+    
+    # Group dependencies to reduce PR noise
     groups:
-      dev-dependencies:
+      # Development tools — update together
+      dev-tools:
         patterns:
           - "pytest*"
           - "ruff"
           - "black"
           - "mypy"
-      ai-dependencies:
+          - "isort"
+          - "bandit"
+          - "pre-commit"
+          - "coverage"
+          - "fakeredis"
+          - "responses"
+        update-types:
+          - "minor"
+          - "patch"
+      
+      # AI/ML dependencies — update together
+      ai-ml:
         patterns:
-          - "torch*"
           - "transformers"
           - "bitsandbytes"
-  
-  # GitHub Actions
+          - "accelerate"
+          - "safetensors"
+          - "sentencepiece"
+          - "scikit-learn"
+        update-types:
+          - "minor"
+          - "patch"
+      
+      # Web framework — update together
+      web-framework:
+        patterns:
+          - "fastapi"
+          - "uvicorn"
+          - "pydantic*"
+          - "streamlit"
+          - "plotly"
+          - "slowapi"
+        update-types:
+          - "minor"
+          - "patch"
+      
+      # Infrastructure — update together
+      infrastructure:
+        patterns:
+          - "redis"
+          - "celery"
+          - "flower"
+          - "kombu"
+          - "confluent-kafka"
+          - "sqlalchemy"
+          - "alembic"
+          - "psycopg2*"
+          - "asyncpg"
+        update-types:
+          - "minor"
+          - "patch"
+      
+      # Observability — update together
+      observability:
+        patterns:
+          - "prometheus*"
+          - "mlflow"
+        update-types:
+          - "minor"
+          - "patch"
+      
+      # Utilities — update together
+      utilities:
+        patterns:
+          - "requests"
+          - "httpx"
+          - "aiohttp"
+          - "psutil"
+          - "python-dotenv"
+          - "pyyaml"
+          - "toml"
+          - "tqdm"
+          - "rich"
+          - "click"
+        update-types:
+          - "minor"
+          - "patch"
+    
+    # Security updates always take priority
+    security-updates-config:
+      default-automerge: true
+      default-automerge-min-confidence: high
+
+  # ===========================================================================
+  # GITHUB ACTIONS
+  # ===========================================================================
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "10:00"
+      timezone: "UTC"
+    
+    open-pull-requests-limit: 5
+    reviewers:
+      - "sara"
     labels:
       - "dependencies"
       - "github-actions"
+      - "automated"
     commit-message:
       prefix: "chore(actions)"
-  
-  # Docker
+    
+    # Group all action updates together
+    groups:
+      all-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ===========================================================================
+  # DOCKER
+  # ===========================================================================
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+      timezone: "UTC"
+    
+    open-pull-requests-limit: 3
+    reviewers:
+      - "sara"
     labels:
       - "dependencies"
       - "docker"
+      - "automated"
     commit-message:
       prefix: "chore(docker)"
+
+  # ===========================================================================
+  # DEVCONTAINER (if using)
+  # ===========================================================================
+  - package-ecosystem: "devcontainers"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "dependencies"
+      - "devcontainer"
+      - "automated"
+    commit-message:
+      prefix: "chore(devcontainer)"
+    open-pull-requests-limit: 2
+
+# =============================================================================
+# NOTES
+# =============================================================================
+# 
+# Dependabot will:
+#   • Check for outdated dependencies on schedule
+#   • Create PRs for each update (or grouped updates)
+#   • Run CI on each PR
+#   • Auto-merge if configured and CI passes
+#   • Close stale PRs automatically
+#
+# To manage Dependabot:
+#   • View PRs: https://github.com/sara/quantai-finance-engine/pulls
+#   • Configure: Settings → Code security → Dependabot
+#   • Disable: Delete this file
+#
+# =============================================================================

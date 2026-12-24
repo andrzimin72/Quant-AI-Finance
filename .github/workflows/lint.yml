@@ -1,0 +1,180 @@
+# =============================================================================
+# .github/workflows/lint.yml — Code Quality & Linting
+# =============================================================================
+# Runs linters, formatters, and type checkers on every PR.
+# Provides fast feedback on code quality issues.
+# =============================================================================
+
+name: 🔍 Lint & Quality
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ===========================================================================
+  # RUFF — Fast Python linter
+  # ===========================================================================
+  ruff:
+    name: 🦅 Ruff Linter
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install ruff
+        run: pip install ruff
+      
+      - name: Run ruff check
+        run: ruff check src/ api/ app/ tests/ --output-format=github
+      
+      - name: Check ruff formatting
+        run: ruff format --check src/ api/ app/ tests/
+
+  # ===========================================================================
+  # BLACK — Code formatter
+  # ===========================================================================
+  black:
+    name: 🎨 Black Formatter
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install black
+        run: pip install black
+      
+      - name: Check formatting
+        run: black --check --diff src/ api/ app/ tests/
+
+  # ===========================================================================
+  # MYPY — Static type checker
+  # ===========================================================================
+  mypy:
+    name: 🔎 MyPy Type Checker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -e ".[dev]"
+          pip install mypy types-requests types-psutil
+      
+      - name: Run mypy
+        run: |
+          mypy src/ api/ app/ \
+            --ignore-missing-imports \
+            --check-untyped-defs \
+            --no-strict-optional \
+            --show-error-codes \
+            --show-error-context
+        continue-on-error: true  # Soft gate while adding types
+
+  # ===========================================================================
+  # BANDIT — Security linter
+  # ===========================================================================
+  bandit:
+    name: 🔒 Bandit Security Scanner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install bandit
+        run: pip install bandit
+      
+      - name: Run bandit
+        run: |
+          bandit -r src/ api/ app/ \
+            --severity-level medium \
+            --confidence-level medium \
+            --skip B101 \
+            --format screen
+
+  # ===========================================================================
+  # YAML/TOML validation
+  # ===========================================================================
+  config-validation:
+    name: ⚙️ Config File Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Install validators
+        run: pip install yamllint toml
+      
+      - name: Validate YAML files
+        run: |
+          yamllint -d relaxed .github/workflows/ docker-compose.yml prometheus/
+      
+      - name: Validate pyproject.toml
+        run: |
+          python -c "import toml; toml.load('pyproject.toml')"
+          echo "✅ pyproject.toml is valid"
+      
+      - name: Validate package can be built
+        run: |
+          pip install build
+          python -m build --sdist --wheel
+          echo "✅ Package builds successfully"
+
+  # ===========================================================================
+  # SUMMARY
+  # ===========================================================================
+  lint-summary:
+    name: 📋 Lint Summary
+    needs: [ruff, black, mypy, bandit, config-validation]
+    runs-on: ubuntu-latest
+    if: always()
+    
+    steps:
+      - name: Check results
+        run: |
+          echo "## 🔍 Lint Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Ruff | ${{ needs.ruff.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Black | ${{ needs.black.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| MyPy | ${{ needs.mypy.result == 'success' && '✅' || '⚠️' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Bandit | ${{ needs.bandit.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Configs | ${{ needs.config-validation.result == 'success' && '✅' || '❌' }} |" >> $GITHUB_STEP_SUMMARY

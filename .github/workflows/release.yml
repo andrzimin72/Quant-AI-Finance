@@ -1,0 +1,206 @@
+# =============================================================================
+# .github/workflows/release.yml — PyPI Release Pipeline
+# =============================================================================
+# Builds and publishes the package to PyPI on version tags (v*).
+# Uses trusted publishing (OIDC) — no API tokens needed.
+# Creates a GitHub Release with auto-generated notes.
+# =============================================================================
+
+name: 📦 Release to PyPI
+
+on:
+  push:
+    tags:
+      - 'v*'  # Trigger on version tags like v2.0.0
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build but do not publish)'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: write  # Needed to create GitHub releases
+  id-token: write  # Needed for PyPI trusted publishing (OIDC)
+
+jobs:
+  # ===========================================================================
+  # BUILD — Create sdist and wheel
+  # ===========================================================================
+  build:
+    name: 🏗️ Build Distribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for changelog
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: 📦 Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+      
+      - name: 🔍 Verify package metadata
+        run: |
+          python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+      
+      - name: 🏗️ Build sdist and wheel
+        run: python -m build
+      
+      - name: 🔎 Verify distributions
+        run: |
+          twine check dist/*
+          ls -lh dist/
+      
+      - name: 📤 Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+          retention-days: 30
+
+  # ===========================================================================
+  # TEST — Verify package installs and works
+  # ===========================================================================
+  test-package:
+    name: 🧪 Test Built Package
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: 📥 Download built package
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+      
+      - name: 📦 Install from wheel
+        run: |
+          pip install dist/*.whl
+          pip list | grep quantai
+      
+      - name: 🔍 Verify import works
+        run: |
+          python -c "
+          import quantai
+          print(f'✅ Package version: {quantai.__version__}')
+          print(f'✅ Author: {quantai.__author__}')
+          print(f'✅ Available modules: {len(quantai.__all__)} exports')
+          "
+      
+      - name: 🎬 Quick smoke test
+        run: |
+          python -c "
+          from quantai import ShortRateModel
+          import numpy as np
+          model = ShortRateModel(0.02, 0.8, 0.03, 0.012, np.array([1.0, 5.0]), 'Vasicek')
+          prices = model.zcb_price()
+          print(f'✅ ZCB prices: {prices}')
+          assert all(p > 0 for p in prices), 'Prices must be positive'
+          "
+
+  # ===========================================================================
+  # PUBLISH TO PYPI (only on tags, not on workflow_dispatch with dry_run)
+  # ===========================================================================
+  publish-pypi:
+    name: 🚀 Publish to PyPI
+    needs: [build, test-package]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') && inputs.dry_run != true
+    
+    environment:
+      name: pypi
+      url: https://pypi.org/p/quantai-finance-engine
+    
+    steps:
+      - name: 📥 Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+      
+      - name: 🚀 Publish to PyPI (trusted publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          verbose: true
+          print-hash: true
+      
+      - name: 📝 Summary
+        run: |
+          echo "## 🎉 Published to PyPI!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Package:** quantai-finance-engine" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**URL:** https://pypi.org/project/quantai-finance-engine/${{ github.ref_name }}/" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Install with:" >> $GITHUB_STEP_SUMMARY
+          echo '```bash' >> $GITHUB_STEP_SUMMARY
+          echo "pip install quantai-finance-engine==${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+  # ===========================================================================
+  # GITHUB RELEASE
+  # ===========================================================================
+  github-release:
+    name: 🏷️ Create GitHub Release
+    needs: [build, test-package]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: 📥 Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-files
+          path: dist/
+      
+      - name: 📝 Extract changelog for this version
+        id: changelog
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          # Extract section from CHANGELOG.md for this version
+          if [ -f CHANGELOG.md ]; then
+            awk "/^## \[$VERSION\]/{flag=1; next} /^## \[/{flag=0} flag" CHANGELOG.md > release_notes.md
+          else
+            echo "Release ${{ github.ref_name }}" > release_notes.md
+          fi
+          
+          if [ ! -s release_notes.md ]; then
+            echo "Release ${{ github.ref_name }}" > release_notes.md
+            echo "" >> release_notes.md
+            echo "See the [full changelog](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details." >> release_notes.md
+          fi
+          
+          cat release_notes.md
+      
+      - name: 🏷️ Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ github.ref_name }}
+          body_path: release_notes.md
+          files: |
+            dist/*.tar.gz
+            dist/*.whl
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

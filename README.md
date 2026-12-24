@@ -26,7 +26,25 @@ c) What it IS:
 Mission Statement: To democratize institutional-grade quantitative finance by providing an open-source, AI-native platform that matches or exceeds the capabilities of proprietary systems costing $25,000+ per year.
 
 ### 3. What key tasks does it address?
+a) Market Data - Real-time OIS/IRS curve fetching from FRED (USD) and ECB (EUR);
 
+b) Model Calibration - Fitting Vasicek, Hull-White, SABR, Jump-Diffusion to market data;
+
+c) Derivative Pricing - Caplets, caps, swaptions, Bermudan swaptions;
+
+d) Risk Management - CVA, DVA, FVA, Expected Exposure, PFE calculations;
+
+e) Sensitivity Analysis - Exact Greeks (Delta, Gamma, Vega, Theta, Rho) via autodiff;
+
+f) Market Intelligence - Real-time parsing of Central Bank communications;
+
+g) Scenario Generation - AI-driven yield curve scenarios via diffusion models;
+
+h) Model Governance - Drift detection, audit trails, fallback mechanisms;
+
+i) Performance Optimization - Intelligent caching, async processing, horizontal scaling;
+
+j) Observability - Metrics, alerts, dashboards, experiment tracking.
 
 ### 4. What are its main functions?
 Core Functional Capabilities:

@@ -20,7 +20,7 @@
 #   1 - One or more checks failed
 #   2 - Script error (missing dependencies, etc.)
 #
-# Author: Sara
+# Author: Andre Zimin
 # Version: 2.0.0
 # =============================================================================
 

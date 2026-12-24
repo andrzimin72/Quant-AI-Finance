@@ -1,125 +1,234 @@
 # =============================================================================
-# requirements-dev.txt — Development Dependencies
+# requirements-dev.txt — Quant-AI-Finance Development Dependencies
 # =============================================================================
 # Install with:  pip install -r requirements-dev.txt
 #
-# This file lists ALL dependencies for development, testing, and deployment.
-# For production, use:  pip install -e .
+# This file includes ALL production dependencies (via -r requirements.txt)
+# PLUS development tools for testing, linting, documentation, and packaging.
+#
+# Python requirement: >= 3.10
+# Last updated: 2026-12-21
 # =============================================================================
 
-# =============================================================================
-# CORE DEPENDENCIES
-# =============================================================================
-numpy>=1.24.0
-pandas>=2.0.0
-scipy>=1.10.0
-matplotlib>=3.7.0
-requests>=2.31.0
-python-dotenv>=1.0.0
-psutil>=5.9.0
 
 # =============================================================================
-# DEEP LEARNING & AI
+# INCLUDE ALL PRODUCTION DEPENDENCIES
 # =============================================================================
-torch>=2.0.0
-transformers>=4.30.0
-bitsandbytes>=0.41.0
-scikit-learn>=1.3.0
+-r requirements.txt
+
 
 # =============================================================================
-# QUANTITATIVE FINANCE
+# TESTING FRAMEWORK
 # =============================================================================
-QuantLib>=1.31
+pytest>=7.4.0,<8.0.0              # Testing framework
+pytest-cov>=4.1.0,<5.0.0          # Code coverage reporting
+pytest-asyncio>=0.23.0,<1.0.0     # Async test support
+pytest-xdist>=3.5.0,<4.0.0        # Parallel test execution
+pytest-mock>=3.12.0,<4.0.0        # Mocking utilities
+pytest-timeout>=2.2.0,<3.0.0      # Test timeout enforcement
+pytest-benchmark>=4.0.0,<5.0.0    # Performance benchmarking
+pytest-html>=4.1.0,<5.0.0         # HTML test reports
+pytest-sugar>=0.9.7,<1.0.0        # Prettier test output
+
 
 # =============================================================================
-# WEB FRAMEWORK & API
+# TESTING UTILITIES & MOCKING
 # =============================================================================
-fastapi>=0.100.0
-uvicorn[standard]>=0.23.0
-pydantic>=2.0.0
-streamlit>=1.25.0
-plotly>=5.15.0
-slowapi>=0.1.9
+fakeredis[lua]>=2.20.0,<3.0.0     # Fake Redis for testing (with Lua support)
+responses>=0.24.0,<1.0.0          # Mock HTTP requests (for FRED/ECB API tests)
+freezegun>=1.2.0,<2.0.0           # Freeze time in tests
+factory-boy>=3.3.0,<4.0.0         # Test data factories
+hypothesis>=6.92.0,<7.0.0         # Property-based testing
+coverage>=7.3.0,<8.0.0            # Code coverage measurement
+
 
 # =============================================================================
-# DATA APIS
+# CODE LINTING & FORMATTING
 # =============================================================================
-fredapi>=0.5.0
+ruff>=0.1.9,<1.0.0                # Fast Python linter (replaces flake8, isort, pyupgrade)
+black>=23.12.0,<24.0.0            # Code formatter
+isort>=5.13.0,<6.0.0              # Import sorting
+pyupgrade>=3.15.0,<4.0.0          # Auto-upgrade Python syntax
+flake8>=6.1.0,<7.0.0              # Legacy linter (kept for compatibility)
+flake8-bugbear>=23.12.0,<24.0.0   # Additional flake8 checks
+
 
 # =============================================================================
-# STREAMING & MESSAGING
+# STATIC TYPE CHECKING
 # =============================================================================
-confluent-kafka>=2.1.0
+mypy>=1.8.0,<2.0.0                # Static type checker
+types-requests>=2.31.0,<3.0.0     # Type stubs for requests
+types-psutil>=5.9.0,<6.0.0        # Type stubs for psutil
+types-PyYAML>=6.0.0,<7.0.0        # Type stubs for PyYAML
+types-toml>=0.10.0,<1.0.0         # Type stubs for toml
+pandas-stubs>=2.1.0,<3.0.0        # Type stubs for pandas
+numpy-stubs>=1.24.0,<2.0.0        # Type stubs for numpy (if available)
+
 
 # =============================================================================
-# CACHING & TASK QUEUE
+# SECURITY SCANNING
 # =============================================================================
-redis>=5.0.0
-celery>=5.3.0
-flower>=2.0.0
+bandit>=1.7.0,<2.0.0              # Security linter for Python code
+safety>=2.3.0,<3.0.0              # Dependency vulnerability checker
+pip-audit>=2.6.0,<3.0.0           # Audit pip packages for vulnerabilities
 
-# =============================================================================
-# OBSERVABILITY
-# =============================================================================
-prometheus-client>=0.17.0
-prometheus-fastapi-instrumentator>=6.1.0
-mlflow>=2.5.0
-
-# =============================================================================
-# TESTING
-# =============================================================================
-pytest>=7.4.0
-pytest-cov>=4.1.0
-pytest-asyncio>=0.21.0
-pytest-xdist>=3.3.0
-pytest-mock>=3.11.0
-httpx>=0.24.0
-fakeredis>=2.20.0
-responses>=0.23.0
-
-# =============================================================================
-# CODE QUALITY
-# =============================================================================
-ruff>=0.1.0
-black>=23.0.0
-mypy>=1.5.0
-isort>=5.12.0
-pyupgrade>=3.10.0
 
 # =============================================================================
 # PRE-COMMIT & GIT HOOKS
 # =============================================================================
-pre-commit>=3.4.0
+pre-commit>=3.6.0,<4.0.0          # Git hook framework
+commitizen>=3.13.0,<4.0.0         # Commit message standardization
+
+
+# =============================================================================
+# SECRET DETECTION
+# =============================================================================
+detect-secrets>=1.4.0,<2.0.0      # Detect hardcoded secrets in code
+git-secrets>=1.3.0,<2.0.0         # Prevent committing secrets
+
 
 # =============================================================================
 # DOCUMENTATION
 # =============================================================================
-mkdocs>=1.5.0
-mkdocs-material>=9.2.0
-mkdocstrings[python]>=0.23.0
+mkdocs>=1.5.0,<2.0.0              # Documentation generator
+mkdocs-material>=9.5.0,<10.0.0    # Beautiful Material theme for MkDocs
+mkdocstrings[python]>=0.24.0,<1.0.0  # Auto-generate docs from docstrings
+mkdocs-git-revision-date-localized-plugin>=1.2.0,<2.0.0  # Show last update dates
+mkdocs-minify-plugin>=0.7.0,<1.0.0  # Minify HTML output
+pymdown-extensions>=10.5,<11.0.0  # Markdown extensions for MkDocs
+
 
 # =============================================================================
-# DEVELOPMENT TOOLS
+# INTERACTIVE DEVELOPMENT
 # =============================================================================
-ipython>=8.0.0
-jupyter>=1.0.0
-jupyterlab>=4.0.0
-ipywidgets>=8.0.0
-rich>=13.0.0
-tqdm>=4.65.0
+ipython>=8.19.0,<9.0.0            # Enhanced interactive Python shell
+jupyter>=1.0.0,<2.0.0             # Jupyter notebook classic
+jupyterlab>=4.0.0,<5.0.0          # JupyterLab modern interface
+ipywidgets>=8.1.0,<9.0.0          # Interactive widgets for notebooks
+notebook>=7.0.0,<8.0.0            # Jupyter Notebook server
+jupyter-contrib-nbextensions>=0.7.0,<1.0.0  # Notebook extensions
+
+
+# =============================================================================
+# DEBUGGING & PROFILING
+# =============================================================================
+ipykernel>=6.28.0,<7.0.0          # IPython kernel for Jupyter
+debugpy>=1.8.0,<2.0.0             # Python debugger
+py-spy>=0.3.0,<1.0.0              # Sampling profiler (external tool)
+memory-profiler>=0.61.0,<1.0.0    # Memory usage profiling
+line-profiler>=4.1.0,<5.0.0       # Line-by-line profiling
+
 
 # =============================================================================
 # PACKAGING & DISTRIBUTION
 # =============================================================================
-build>=1.0.0
-twine>=4.0.0
-setuptools>=68.0.0
-wheel>=0.41.0
+build>=1.0.0,<2.0.0               # PEP 517 package builder
+twine>=4.0.0,<5.0.0               # PyPI upload tool
+setuptools>=69.0.0,<70.0.0        # Package setup
+wheel>=0.42.0,<1.0.0              # Wheel packaging
+pip>=23.3.0,<24.0.0               # Latest pip
+setuptools-scm>=8.0.0,<9.0.0      # SCM-based versioning
+
 
 # =============================================================================
-# TYPE STUBS (for better IDE support)
+# DEVELOPMENT UTILITIES
 # =============================================================================
-types-requests>=2.31.0
-types-psutil>=5.9.0
-pandas-stubs>=2.0.0
-numpy-stubs>=1.24.0
+watchdog>=3.0.0,<4.0.0            # File system monitoring (for auto-reload)
+honcho>=1.1.0,<2.0.0              # Process manager (like Foreman)
+environs>=10.0.0,<11.0.0          # Environment variable parsing
+cookiecutter>=2.5.0,<3.0.0        # Project template generator
+nox>=2023.4.22                    # Automation tool (like tox but modern)
+tox>=4.11.0,<5.0.0                # Test automation across environments
+
+
+# =============================================================================
+# CONTAINERIZATION & DEPLOYMENT
+# =============================================================================
+docker>=7.0.0,<8.0.0              # Docker SDK for Python
+docker-compose>=1.29.0,<2.0.0     # Docker Compose Python API
+
+
+# =============================================================================
+# API TESTING & DOCUMENTATION
+# =============================================================================
+openapi-spec-validator>=0.7.0,<1.0.0  # Validate OpenAPI specs
+schemathesis>=3.24.0,<4.0.0       # Property-based API testing
+httpie>=3.2.0,<4.0.0              # User-friendly HTTP client (CLI)
+curl-cffi>=0.5.0,<1.0.0           # cURL with impersonation
+
+
+# =============================================================================
+# MACHINE LEARNING EXPERIMENTS
+# =============================================================================
+tensorboard>=2.15.0,<3.0.0        # Training visualization
+wandb>=0.16.0,<1.0.0              # Weights & Biases (alternative to MLflow)
+optuna>=3.4.0,<4.0.0              # Hyperparameter optimization
+hyperopt>=0.2.7,<1.0.0            # Bayesian hyperparameter optimization
+
+
+# =============================================================================
+# DATA SCIENCE & ANALYSIS
+# =============================================================================
+seaborn>=0.13.0,<1.0.0            # Statistical data visualization
+plotly-express>=0.4.0,<1.0.0      # Express API for Plotly (if separate)
+bokeh>=3.3.0,<4.0.0               # Interactive visualization (alternative)
+streamlit-aggrid>=0.0.4,<1.0.0    # Advanced data grids for Streamlit
+streamlit-extras>=0.3.0,<1.0.0    # Extra Streamlit components
+
+
+# =============================================================================
+# CODE QUALITY METRICS
+# =============================================================================
+radon>=6.0.0,<7.0.0               # Code complexity metrics
+xenon>=0.9.0,<1.0.0               # Enforce code complexity thresholds
+vulture>=2.10,<3.0.0              # Find dead code
+pylint>=3.0.0,<4.0.0              # Comprehensive linter (alternative to ruff)
+
+
+# =============================================================================
+# FORMATTING & DOCUMENTATION TOOLS
+# =============================================================================
+docformatter>=1.7.0,<2.0.0        # Auto-format docstrings
+pydocstyle>=6.3.0,<7.0.0          # Docstring style checker
+interrogate>=1.5.0,<2.0.0         # Docstring coverage checker
+
+
+# =============================================================================
+# NOTES
+# =============================================================================
+#
+# Installation commands:
+#
+#   1. Create virtual environment:
+#      python -m venv .venv
+#      source .venv/bin/activate  # Linux/macOS
+#      .venv\Scripts\activate     # Windows
+#
+#   2. Upgrade pip:
+#      pip install --upgrade pip setuptools wheel
+#
+#   3. Install development dependencies:
+#      pip install -r requirements-dev.txt
+#
+#   4. Install pre-commit hooks:
+#      pre-commit install
+#      pre-commit install --hook-type commit-msg
+#
+#   5. Verify installation:
+#      pytest --version
+#      ruff --version
+#      mypy --version
+#      make test
+#
+# =============================================================================
+#
+# Quick reference for common commands:
+#
+#   make test              # Run all tests with coverage
+#   make test-quick        # Run tests without coverage (faster)
+#   make lint              # Run all linters
+#   make format            # Auto-format code
+#   make quality           # Run lint + type-check + test
+#   make pre-commit        # Run pre-commit on all files
+#
+# =============================================================================

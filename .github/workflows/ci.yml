@@ -329,7 +329,7 @@ jobs:
       
       - name: 📝 Publish test results to PR
         if: github.event_name == 'pull_request' && always()
-        uses: dorny/test-reporter@v1
+        uses: dorny/test-reporter@v2
         with:
           name: Pytest Results
           path: junit/test-results.xml

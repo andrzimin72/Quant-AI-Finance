@@ -103,7 +103,7 @@ pymdown-extensions>=10.5,<11.0.0  # Markdown extensions for MkDocs
 # =============================================================================
 ipython>=8.19.0,<9.0.0            # Enhanced interactive Python shell
 jupyter>=1.0.0,<2.0.0             # Jupyter notebook classic
-jupyterlab>=4.0.0,<5.0.0          # JupyterLab modern interface
+jupyterlab>=4.6.7,<5.0.0          # JupyterLab modern interface
 ipywidgets>=8.1.0,<9.0.0          # Interactive widgets for notebooks
 notebook>=7.0.0,<8.0.0            # Jupyter Notebook server
 jupyter-contrib-nbextensions>=0.7.0,<1.0.0  # Notebook extensions

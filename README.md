@@ -9,11 +9,13 @@ a) Quant AI Finance is a full-stack, AI-native quantitative finance platform tha
 - Enterprise infrastructure (Kafka, Redis, PostgreSQL, Celery, Docker);
 - Production observability (Prometheus, Grafana, MLflow, Alertmanager).
 In one sentence: It's the open-source platform that combines institutional-grade quantitative mathematics with cutting-edge AI - wrapped in production-ready infrastructure.
+
 b) What it is NOT:
 - Not just a Python library;
 - Not just a demo or proof-of-concept;
 - Not just a collection of scripts;
 - Not a Bloomberg Terminal replacement (yet).
+
 c) What it IS:
 - A complete, deployable platform;
 - A production-ready system with 15 orchestrated services;

@@ -1,0 +1,691 @@
+# =============================================================================
+# alerts.yml — Master Alert Rules File
+# =============================================================================
+# This file includes all domain-specific alert rule files.
+# Each file is organized by severity and domain.
+#
+# Severity Levels (matching MONITORING_RUNBOOK.md):
+#   critical = SEV-1 (15 min response)
+#   warning  = SEV-2 (30 min response)
+#   info     = SEV-3 (2 hour response)
+#   debug    = SEV-4 (next business day)
+# =============================================================================
+
+groups:
+  # ===========================================================================
+  # API ALERTS
+  # ===========================================================================
+  - name: api_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-1: API High Error Rate
+      # -------------------------------------------------------------------------
+      - alert: APIHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.50
+        for: 2m
+        labels:
+          severity: critical
+          team: backend
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md#procedure-apihigherrorrate'
+          dashboard: 'http://localhost:3000/d/quantai-api-cache'
+        annotations:
+          summary: "🔴 Critical: API error rate above 50%"
+          description: "API error rate is {{ $value | humanizePercentage }} for the last 5 minutes. Users cannot access the platform."
+          troubleshooting: |
+            1. Check API logs: docker-compose logs fastapi --tail=100
+            2. Check database: docker exec quantai_postgres psql -U quantai -c "SELECT 1"
+            3. Check Redis: docker exec quantai_redis redis-cli ping
+            4. Review recent deployments: git log --oneline -5
+          runbook_section: "Procedure: APIHighErrorRate"
+
+      # -------------------------------------------------------------------------
+      # SEV-2: API Latency High
+      # -------------------------------------------------------------------------
+      - alert: APILatencyHigh
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, handler)
+          ) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md'
+          dashboard: 'http://localhost:3000/d/quantai-api-cache'
+        annotations:
+          summary: "🟠 Warning: API p95 latency above 10s"
+          description: "Endpoint {{ $labels.handler }} has p95 latency of {{ $value | humanizeDuration }} for the last 5 minutes."
+          troubleshooting: |
+            1. Check slow queries in PostgreSQL
+            2. Check cache hit rate
+            3. Check CPU/RAM usage
+            4. Review endpoint-specific metrics
+
+      # -------------------------------------------------------------------------
+      # SEV-2: API Latency Warning (lower threshold)
+      # -------------------------------------------------------------------------
+      - alert: APILatencyWarning
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 5
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "🟡 API p95 latency above 5s"
+          description: "Overall API p95 latency is {{ $value | humanizeDuration }}."
+
+      # -------------------------------------------------------------------------
+      # SEV-3: High request rate (potential abuse)
+      # -------------------------------------------------------------------------
+      - alert: APIRequestRateSpike
+        expr: |
+          sum(rate(http_requests_total[5m])) > 100
+        for: 5m
+        labels:
+          severity: info
+          team: backend
+        annotations:
+          summary: "🟡 Unusual API request rate"
+          description: "API receiving {{ $value | humanize }} requests/second. Check for abuse or traffic spike."
+
+  # ===========================================================================
+  # SERVICE AVAILABILITY ALERTS
+  # ===========================================================================
+  - name: service_availability
+    interval: 15s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-1: Service Down (generic)
+      # -------------------------------------------------------------------------
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md#procedure-servicedown'
+        annotations:
+          summary: "🔴 Critical: Service {{ $labels.job }} is down"
+          description: "The service {{ $labels.job }} on instance {{ $labels.instance }} has been down for more than 1 minute."
+          troubleshooting: |
+            1. Check container: docker-compose ps
+            2. Check logs: docker-compose logs {{ $labels.job }} --tail=50
+            3. Restart: docker-compose restart {{ $labels.job }}
+
+      # -------------------------------------------------------------------------
+      # SEV-1: FastAPI specifically down
+      # -------------------------------------------------------------------------
+      - alert: FastAPIDown
+        expr: up{job="fastapi_backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "🔴 Critical: FastAPI backend is down"
+          description: "The FastAPI backend has been unreachable for 1 minute. All user-facing features are unavailable."
+
+      # -------------------------------------------------------------------------
+      # SEV-1: AI Worker down
+      # -------------------------------------------------------------------------
+      - alert: AIWorkerDown
+        expr: up{job="ai_quant_workers"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: ml
+        annotations:
+          summary: "🔴 Critical: AI Quant Worker is down"
+          description: "The AI worker processing Central Bank speeches has been down for 2 minutes. NLP pipeline is halted."
+
+  # ===========================================================================
+  # CACHE ALERTS
+  # ===========================================================================
+  - name: cache_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-2: Cache Hit Rate Critically Low
+      # -------------------------------------------------------------------------
+      - alert: CacheHitRateLow
+        expr: |
+          (
+            sum(rate(cache_hits_total[5m]))
+            /
+            (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))
+          ) < 0.10
+          and
+          (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m]))) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md#procedure-cachehitratelow'
+          dashboard: 'http://localhost:3000/d/quantai-api-cache'
+        annotations:
+          summary: "🟠 Warning: Cache hit rate below 10%"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} for the last 10 minutes. Pricing operations will be very slow."
+          troubleshooting: |
+            1. Check Redis status: docker exec quantai_redis redis-cli ping
+            2. Check cache stats: curl http://localhost:8000/api/v1/cache/stats
+            3. Check Redis memory: docker exec quantai_redis redis-cli info memory
+            4. Consider warming cache: python scripts/maintenance/warm_cache.py
+
+      # -------------------------------------------------------------------------
+      # SEV-3: Cache Hit Rate Warning
+      # -------------------------------------------------------------------------
+      - alert: CacheHitRateWarning
+        expr: |
+          (
+            sum(rate(cache_hits_total[5m]))
+            /
+            (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))
+          ) < 0.30
+          and
+          (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m]))) > 0.1
+        for: 15m
+        labels:
+          severity: info
+          team: backend
+        annotations:
+          summary: "🟡 Info: Cache hit rate below 30%"
+          description: "Cache hit rate is {{ $value | humanizePercentage }}. Monitor for degradation."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: Redis Memory High
+      # -------------------------------------------------------------------------
+      - alert: RedisMemoryHigh
+        expr: |
+          redis_memory_used_bytes / redis_memory_max_bytes > 0.90
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: Redis memory usage above 90%"
+          description: "Redis is using {{ $value | humanizePercentage }} of allocated memory. Eviction may occur soon."
+          troubleshooting: |
+            1. Check memory: docker exec quantai_redis redis-cli info memory
+            2. Check key count: docker exec quantai_redis redis-cli dbsize
+            3. Consider cleanup: python scripts/maintenance/cleanup_cache.py
+
+      # -------------------------------------------------------------------------
+      # SEV-3: Redis Memory Warning
+      # -------------------------------------------------------------------------
+      - alert: RedisMemoryWarning
+        expr: |
+          redis_memory_used_bytes / redis_memory_max_bytes > 0.75
+        for: 10m
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "🟡 Info: Redis memory usage above 75%"
+          description: "Redis is using {{ $value | humanizePercentage }} of allocated memory."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: Redis Connection Spike
+      # -------------------------------------------------------------------------
+      - alert: RedisConnectionsHigh
+        expr: redis_connected_clients > 100
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "🟠 Warning: High Redis connection count"
+          description: "Redis has {{ $value }} connected clients. Possible connection leak."
+
+  # ===========================================================================
+  # AI/ML ALERTS
+  # ===========================================================================
+  - name: ai_ml_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-3: Concept Drift Detected
+      # -------------------------------------------------------------------------
+      - alert: ConceptDriftDetected
+        expr: |
+          increase(concept_drift_alerts_total[10m]) > 0
+        for: 0m
+        labels:
+          severity: info
+          team: ml
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md#procedure-conceptdriftdetected'
+          dashboard: 'http://localhost:3000/d/quantai-ai-ml'
+        annotations:
+          summary: "🟡 Info: Concept drift detected in AI model"
+          description: "The drift monitor has detected a regime shift. AI models are using classical fallback."
+          troubleshooting: |
+            1. Check drift details: psql -c "SELECT * FROM drift_checks WHERE is_drift = TRUE ORDER BY timestamp DESC LIMIT 5"
+            2. Check market news (Fed/ECB announcements?)
+            3. If real regime shift: retrain drift monitor
+            4. If data error: fix upstream data source
+          runbook_section: "Procedure: ConceptDriftDetected"
+
+      # -------------------------------------------------------------------------
+      # SEV-2: Multiple Drift Alerts (sustained drift)
+      # -------------------------------------------------------------------------
+      - alert: SustainedConceptDrift
+        expr: |
+          increase(concept_drift_alerts_total[1h]) > 5
+        for: 0m
+        labels:
+          severity: warning
+          team: ml
+        annotations:
+          summary: "🟠 Warning: Sustained concept drift detected"
+          description: "{{ $value }} drift alerts in the last hour. The market may be in a new regime. Consider retraining models."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: NLP Inference Slow
+      # -------------------------------------------------------------------------
+      - alert: NLPInferenceSlow
+        expr: |
+          histogram_quantile(0.95, rate(nlp_inference_latency_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+          team: ml
+        annotations:
+          summary: "🟠 Warning: NLP inference latency above 2s"
+          description: "Mistral-24B inference p95 latency is {{ $value | humanizeDuration }}. Check GPU memory."
+
+      # -------------------------------------------------------------------------
+      # SEV-3: MC Pricing Slow
+      # -------------------------------------------------------------------------
+      - alert: MCPricingSlow
+        expr: |
+          histogram_quantile(0.95, rate(mc_pricing_latency_seconds_bucket[5m])) > 5
+        for: 5m
+        labels:
+          severity: info
+          team: ml
+        annotations:
+          summary: "🟡 Info: Monte Carlo pricing slow"
+          description: "MC pricing p95 latency is {{ $value | humanizeDuration }}."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: NLP Pipeline Stalled
+      # -------------------------------------------------------------------------
+      - alert: NLPPipelineStalled
+        expr: |
+          rate(kafka_messages_processed_total{topic="cb-news", status="received"}[10m]) == 0
+          and
+          kafka_messages_processed_total{topic="cb-news", status="received"} > 0
+        for: 10m
+        labels:
+          severity: warning
+          team: ml
+        annotations:
+          summary: "🟠 Warning: NLP pipeline has stalled"
+          description: "No NLP events processed in the last 10 minutes. Check AI worker."
+
+  # ===========================================================================
+  # INFRASTRUCTURE ALERTS
+  # ===========================================================================
+  - name: infrastructure_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-3: CPU Usage High
+      # -------------------------------------------------------------------------
+      - alert: CPUUsageHigh
+        expr: system_cpu_usage_percent > 85
+        for: 5m
+        labels:
+          severity: info
+          team: platform
+          dashboard: 'http://localhost:3000/d/quantai-infra'
+        annotations:
+          summary: "🟡 Info: CPU usage above 85%"
+          description: "CPU usage is {{ $value }}% for the last 5 minutes."
+          troubleshooting: |
+            1. Check top processes: top -o %CPU
+            2. Check container CPU: docker stats
+            3. Consider scaling horizontally
+
+      # -------------------------------------------------------------------------
+      # SEV-2: CPU Usage Critical
+      # -------------------------------------------------------------------------
+      - alert: CPUUsageCritical
+        expr: system_cpu_usage_percent > 95
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: CPU usage above 95%"
+          description: "CPU usage is {{ $value }}% for the last 2 minutes. System may become unresponsive."
+
+      # -------------------------------------------------------------------------
+      # SEV-3: RAM Usage High
+      # -------------------------------------------------------------------------
+      - alert: RAMUsageHigh
+        expr: system_ram_usage_percent > 85
+        for: 5m
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "🟡 Info: RAM usage above 85%"
+          description: "RAM usage is {{ $value }}% for the last 5 minutes."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: RAM Usage Critical
+      # -------------------------------------------------------------------------
+      - alert: RAMUsageCritical
+        expr: system_ram_usage_percent > 95
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: RAM usage above 95%"
+          description: "RAM usage is {{ $value }}% for the last 2 minutes. OOM kill imminent."
+
+      # -------------------------------------------------------------------------
+      # SEV-1: Disk Full
+      # -------------------------------------------------------------------------
+      - alert: DiskFull
+        expr: |
+          (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.05
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Critical: Disk almost full (<5% free)"
+          description: "Disk {{ $labels.mountpoint }} has only {{ $value | humanize1024 }}iB free. Immediate action required!"
+          troubleshooting: |
+            1. Check disk usage: df -h
+            2. Clean old backups: ./scripts/backup/cleanup_old_backups.sh
+            3. Clean old logs: ./scripts/maintenance/rotate_logs.sh
+            4. Vacuum database: ./scripts/maintenance/vacuum_database.sh
+            5. Docker cleanup: docker system prune -a
+
+      # -------------------------------------------------------------------------
+      # SEV-2: Disk Space Warning
+      # -------------------------------------------------------------------------
+      - alert: DiskSpaceWarning
+        expr: |
+          (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.20
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: Disk space below 20%"
+          description: "Disk {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free space."
+
+      # -------------------------------------------------------------------------
+      # SEV-4: Container Restarted
+      # -------------------------------------------------------------------------
+      - alert: ContainerRestarted
+        expr: |
+          changes(container_last_seen{name=~"quantai.*"}[1h]) > 0
+        for: 0m
+        labels:
+          severity: debug
+          team: platform
+        annotations:
+          summary: "🔵 Info: Container {{ $labels.name }} restarted"
+          description: "Container {{ $labels.name }} has restarted in the last hour."
+
+  # ===========================================================================
+  # DATABASE ALERTS
+  # ===========================================================================
+  - name: database_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-1: PostgreSQL Down
+      # -------------------------------------------------------------------------
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: database
+        annotations:
+          summary: "🔴 Critical: PostgreSQL is down"
+          description: "PostgreSQL has been unreachable for 1 minute. All persistent data operations are failing."
+          troubleshooting: |
+            1. Check container: docker-compose ps postgres
+            2. Check logs: docker-compose logs postgres --tail=100
+            3. Restart: docker-compose restart postgres
+
+      # -------------------------------------------------------------------------
+      # SEV-2: PostgreSQL Connections High
+      # -------------------------------------------------------------------------
+      - alert: PostgresConnectionsHigh
+        expr: |
+          pg_stat_activity_count / pg_settings_max_connections > 0.80
+        for: 5m
+        labels:
+          severity: warning
+          team: database
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md#procedure-postgresconnectionshigh'
+        annotations:
+          summary: "🟠 Warning: PostgreSQL connections above 80%"
+          description: "{{ $value | humanizePercentage }} of PostgreSQL connections in use."
+          troubleshooting: |
+            1. Check connections: psql -c "SELECT state, count(*) FROM pg_stat_activity GROUP BY state"
+            2. Kill idle: psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'idle' AND state_change < now() - interval '10 minutes'"
+            3. Check long queries: psql -c "SELECT pid, now() - query_start AS duration, query FROM pg_stat_activity WHERE state = 'active' ORDER BY duration DESC LIMIT 5"
+
+      # -------------------------------------------------------------------------
+      # SEV-3: PostgreSQL Connections Warning
+      # -------------------------------------------------------------------------
+      - alert: PostgresConnectionsWarning
+        expr: |
+          pg_stat_activity_count / pg_settings_max_connections > 0.60
+        for: 10m
+        labels:
+          severity: info
+          team: database
+        annotations:
+          summary: "🟡 Info: PostgreSQL connections above 60%"
+          description: "{{ $value | humanizePercentage }} of PostgreSQL connections in use."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: PostgreSQL Slow Queries
+      # -------------------------------------------------------------------------
+      - alert: PostgresSlowQueries
+        expr: |
+          pg_stat_activity_max_tx_duration > 300
+        for: 5m
+        labels:
+          severity: warning
+          team: database
+        annotations:
+          summary: "🟠 Warning: Long-running PostgreSQL queries"
+          description: "Queries running for more than {{ $value | humanizeDuration }} detected."
+
+      # -------------------------------------------------------------------------
+      # SEV-3: PostgreSQL Replication Lag
+      # -------------------------------------------------------------------------
+      - alert: PostgresReplicationLag
+        expr: pg_replication_lag > 30
+        for: 5m
+        labels:
+          severity: info
+          team: database
+        annotations:
+          summary: "🟡 Info: PostgreSQL replication lag"
+          description: "Replication lag is {{ $value }} seconds."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: PostgreSQL Deadlocks
+      # -------------------------------------------------------------------------
+      - alert: PostgresDeadlocks
+        expr: |
+          increase(pg_stat_database_deadlocks[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          team: database
+        annotations:
+          summary: "🟠 Warning: PostgreSQL deadlocks detected"
+          description: "{{ $value }} deadlocks in the last 5 minutes."
+
+  # ===========================================================================
+  # KAFKA ALERTS
+  # ===========================================================================
+  - name: kafka_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-1: Kafka Down
+      # -------------------------------------------------------------------------
+      - alert: KafkaDown
+        expr: kafka_brokers == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "🔴 Critical: Kafka broker is down"
+          description: "No Kafka brokers available. Event streaming is halted."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: Kafka Consumer Lag High
+      # -------------------------------------------------------------------------
+      - alert: KafkaConsumerLagHigh
+        expr: |
+          sum(kafka_consumergroup_lag) by (consumergroup, topic) > 10000
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+          runbook: 'https://github.com/sara/quantai-finance-engine/blob/main/docs/monitoring/MONITORING_RUNBOOK.md#procedure-kafkaconsumerlaghigh'
+        annotations:
+          summary: "🟠 Warning: Kafka consumer lag above 10,000"
+          description: "Consumer group {{ $labels.consumergroup }} on topic {{ $labels.topic }} has lag of {{ $value }} messages."
+          troubleshooting: |
+            1. Check lag: docker exec quantai_kafka kafka-consumer-groups --describe --group {{ $labels.consumergroup }} --bootstrap-server localhost:9092
+            2. Check worker: docker-compose logs ai-worker --tail=50
+            3. Restart worker if needed
+
+      # -------------------------------------------------------------------------
+      # SEV-3: Kafka Consumer Lag Warning
+      # -------------------------------------------------------------------------
+      - alert: KafkaConsumerLagWarning
+        expr: |
+          sum(kafka_consumergroup_lag) by (consumergroup, topic) > 1000
+        for: 15m
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "🟡 Info: Kafka consumer lag above 1,000"
+          description: "Consumer group {{ $labels.consumergroup }} has lag of {{ $value }} messages."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: Kafka Under-Replicated Partitions
+      # -------------------------------------------------------------------------
+      - alert: KafkaUnderReplicatedPartitions
+        expr: kafka_topic_partition_under_replicated_partition > 0
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: Kafka has under-replicated partitions"
+          description: "Topic {{ $labels.topic }} partition {{ $labels.partition }} is under-replicated."
+
+  # ===========================================================================
+  # CELERY ALERTS
+  # ===========================================================================
+  - name: celery_alerts
+    interval: 30s
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-2: Celery Queue Backlog
+      # -------------------------------------------------------------------------
+      - alert: CeleryQueueBacklog
+        expr: celery_task_queue_length > 500
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: Celery task queue backlog"
+          description: "{{ $value }} tasks pending in Celery queue. Workers may be overwhelmed."
+          troubleshooting: |
+            1. Check workers: celery -A src.tasks.celery_app inspect active
+            2. Check Flower: http://localhost:5555
+            3. Scale workers: docker-compose up -d --scale celery_worker=4
+
+      # -------------------------------------------------------------------------
+      # SEV-3: Celery Task Failures
+      # -------------------------------------------------------------------------
+      - alert: CeleryTaskFailures
+        expr: |
+          sum(rate(celery_task_failed_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "🟡 Info: Celery tasks failing"
+          description: "{{ $value | humanize }} tasks failing per second."
+
+      # -------------------------------------------------------------------------
+      # SEV-2: No Celery Workers
+      # -------------------------------------------------------------------------
+      - alert: NoCeleryWorkers
+        expr: celery_workers == 0
+        for: 2m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "🟠 Warning: No Celery workers available"
+          description: "No Celery workers are responding. Async tasks will not be processed."
+
+  # ===========================================================================
+  # BUSINESS METRIC ALERTS
+  # ===========================================================================
+  - name: business_alerts
+    interval: 1m
+    rules:
+      # -------------------------------------------------------------------------
+      # SEV-3: No Pricing Activity
+      # -------------------------------------------------------------------------
+      - alert: NoPricingActivity
+        expr: |
+          sum(increase(bermudan_pricings_total[1h])) == 0
+          and
+          sum(http_requests_total{handler="/api/v1/pricing/bermudan"}) > 0
+        for: 1h
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "🟡 Info: No pricing activity in the last hour"
+          description: "No Bermudan pricings completed in the last hour despite API requests."
+
+      # -------------------------------------------------------------------------
+      # SEV-3: SABR Calibration Slow
+      # -------------------------------------------------------------------------
+      - alert: SABRCalibrationSlow
+        expr: |
+          histogram_quantile(0.95, rate(sabr_calibration_duration_seconds_bucket[5m])) > 10
+        for: 5m
+        labels:
+          severity: info
+          team: backend
+        annotations:
+          summary: "🟡 Info: SABR calibration taking >10s"
+          description: "SABR calibration p95 duration is {{ $value | humanizeDuration }}."

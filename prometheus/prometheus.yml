@@ -1,0 +1,111 @@
+# =============================================================================
+# prometheus.yml — Main Prometheus Configuration
+# =============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    cluster: 'quantai'
+    environment: 'development'
+
+# =============================================================================
+# ALERTING CONFIGURATION
+# =============================================================================
+rule_files:
+  - 'alerts.yml'
+  - 'alerts/*.yml'
+  - 'recording_rules.yml'
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'alertmanager:9093'
+
+# =============================================================================
+# SCRAPE CONFIGS
+# =============================================================================
+scrape_configs:
+  # -------------------------------------------------------------------------
+  # FastAPI Backend
+  # -------------------------------------------------------------------------
+  - job_name: 'fastapi_backend'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['host.docker.internal:8000']
+        labels:
+          service: 'quantai-api'
+          environment: 'development'
+
+  # -------------------------------------------------------------------------
+  # AI Quant Worker
+  # -------------------------------------------------------------------------
+  - job_name: 'ai_quant_workers'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['host.docker.internal:8001']
+        labels:
+          service: 'ai-worker'
+          environment: 'development'
+
+  # -------------------------------------------------------------------------
+  # Redis (via redis_exporter)
+  # -------------------------------------------------------------------------
+  - job_name: 'redis'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['redis-exporter:9121']
+        labels:
+          service: 'redis'
+
+  # -------------------------------------------------------------------------
+  # PostgreSQL (via postgres_exporter)
+  # -------------------------------------------------------------------------
+  - job_name: 'postgres'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+        labels:
+          service: 'postgres'
+
+  # -------------------------------------------------------------------------
+  # Kafka (via kafka_exporter)
+  # -------------------------------------------------------------------------
+  - job_name: 'kafka'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['kafka-exporter:9308']
+        labels:
+          service: 'kafka'
+
+  # -------------------------------------------------------------------------
+  # Celery (via flower metrics)
+  # -------------------------------------------------------------------------
+  - job_name: 'celery'
+    scrape_interval: 30s
+    static_configs:
+      - targets: ['flower:5555']
+        labels:
+          service: 'celery'
+
+  # -------------------------------------------------------------------------
+  # Node Exporter (system metrics)
+  # -------------------------------------------------------------------------
+  - job_name: 'node'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          service: 'host'
+
+  # -------------------------------------------------------------------------
+  # Prometheus self-monitoring
+  # -------------------------------------------------------------------------
+  - job_name: 'prometheus'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['localhost:9090']

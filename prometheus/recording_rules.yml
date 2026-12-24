@@ -1,0 +1,106 @@
+# =============================================================================
+# recording_rules.yml — Pre-computed Metrics for Performance
+# =============================================================================
+# Recording rules pre-compute expensive queries, improving dashboard load times
+# and reducing Prometheus CPU usage.
+# =============================================================================
+
+groups:
+  # ===========================================================================
+  # API RECORDING RULES
+  # ===========================================================================
+  - name: api_recording_rules
+    interval: 30s
+    rules:
+      # Request rate by endpoint
+      - record: quantai:http_requests:rate5m
+        expr: sum(rate(http_requests_total[5m])) by (handler, status)
+
+      # Latency quantiles
+      - record: quantai:http_latency:p50
+        expr: histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, handler))
+
+      - record: quantai:http_latency:p95
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, handler))
+
+      - record: quantai:http_latency:p99
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le, handler))
+
+      # Error rate
+      - record: quantai:http_error_rate:ratio5m
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total[5m]))
+
+  # ===========================================================================
+  # CACHE RECORDING RULES
+  # ===========================================================================
+  - name: cache_recording_rules
+    interval: 30s
+    rules:
+      # Overall hit rate
+      - record: quantai:cache_hit_rate:ratio5m
+        expr: |
+          sum(rate(cache_hits_total[5m]))
+          /
+          (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))
+
+      # Hit rate by function
+      - record: quantai:cache_hit_rate_by_function:ratio5m
+        expr: |
+          sum by (function) (rate(cache_hits_total[5m]))
+          /
+          (sum by (function) (rate(cache_hits_total[5m])) + sum by (function) (rate(cache_misses_total[5m])))
+
+      # Operations rate
+      - record: quantai:cache_hits:rate5m
+        expr: sum(rate(cache_hits_total[5m]))
+
+      - record: quantai:cache_misses:rate5m
+        expr: sum(rate(cache_misses_total[5m]))
+
+  # ===========================================================================
+  # AI/ML RECORDING RULES
+  # ===========================================================================
+  - name: ai_ml_recording_rules
+    interval: 30s
+    rules:
+      # NLP latency quantiles
+      - record: quantai:nlp_latency:p50
+        expr: histogram_quantile(0.50, rate(nlp_inference_latency_seconds_bucket[5m]))
+
+      - record: quantai:nlp_latency:p95
+        expr: histogram_quantile(0.95, rate(nlp_inference_latency_seconds_bucket[5m]))
+
+      - record: quantai:nlp_latency:p99
+        expr: histogram_quantile(0.99, rate(nlp_inference_latency_seconds_bucket[5m]))
+
+      # MC pricing latency quantiles
+      - record: quantai:mc_pricing_latency:p50
+        expr: histogram_quantile(0.50, rate(mc_pricing_latency_seconds_bucket[5m]))
+
+      - record: quantai:mc_pricing_latency:p95
+        expr: histogram_quantile(0.95, rate(mc_pricing_latency_seconds_bucket[5m]))
+
+      # Kafka throughput
+      - record: quantai:kafka_throughput:rate5m
+        expr: sum(rate(kafka_messages_processed_total[5m])) by (topic, status)
+
+      # Drift alerts
+      - record: quantai:drift_alerts:increase1h
+        expr: sum(increase(concept_drift_alerts_total[1h]))
+
+  # ===========================================================================
+  # BUSINESS RECORDING RULES
+  # ===========================================================================
+  - name: business_recording_rules
+    interval: 1m
+    rules:
+      # Bermudan pricings per hour
+      - record: quantai:bermudan_pricings:increase1h
+        expr: sum(increase(bermudan_pricings_total[1h]))
+
+      # SABR calibration duration
+      - record: quantai:sabr_calibration:p95
+        expr: histogram_quantile(0.95, rate(sabr_calibration_duration_seconds_bucket[5m]))

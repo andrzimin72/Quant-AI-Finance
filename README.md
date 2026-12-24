@@ -30,6 +30,7 @@ Mission Statement: To democratize institutional-grade quantitative finance by pr
 
 ### 4. What are its main functions?
 Core Functional Capabilities:
+
 a) Data Functions: Fetch live market data (FRED, ECB); Bootstrap multi-curve framework (OIS + Forward); Store historical data in PostgreSQL; Stream real-time events via Kafka;
 
 b) Pricing Functions: Analytical pricing (Vasicek, CIR, Hull-White ZCBs); Monte Carlo pricing (Jump-Diffusion caplets); Tree-based pricing (Trinomial tree Bermudans); Volatility surface pricing (SABR); Cached pricing (100-1000x speedup);

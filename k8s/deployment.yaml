@@ -1,1 +1,33 @@
-
+# k8s/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quantai-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: quantai-api
+  template:
+    metadata:
+      labels:
+        app: quantai-api
+    spec:
+      containers:
+      - name: api
+        image: ghcr.io/sara/quantai-finance-engine:latest
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1"
+          limits:
+            memory: "4Gi"
+            cpu: "2"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10

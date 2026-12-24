@@ -100,6 +100,7 @@ g) Multi-currency analysis: USD (FRED) and EUR (ECB) support;
 h) AI/ML experimentation in finance: Full MLOps stack with drift detection.
 
 NOT Recommended For:
+
 a) Equity derivatives: No equity models (Black-Scholes, local vol, etc.) built in;
 
 b) High-frequency trading: Latency too high (ms-level, not µs-level);

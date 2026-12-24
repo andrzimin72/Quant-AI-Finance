@@ -1,0 +1,284 @@
+{
+  "annotations": {
+    "list": [
+      {"builtIn": 1, "datasource": "-- Grafana --", "enable": true, "hide": true, "iconColor": "rgba(0, 211, 255, 1)", "name": "Annotations & Alerts", "type": "dashboard"},
+      {
+        "datasource": "Prometheus",
+        "enable": true,
+        "expr": "changes(concept_drift_alerts_total[1m]) > 0",
+        "iconColor": "#FF0000",
+        "name": "Drift Events",
+        "titleFormat": "⚠️ Concept Drift Detected"
+      }
+    ]
+  },
+  "description": "QuantAI AI/ML Pipeline & Risk Metrics",
+  "editable": true,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 300,
+      "title": "🤖 NLP Pipeline (Mistral 24B)",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}, "unit": "ops"}
+      },
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 1},
+      "id": 41,
+      "targets": [
+        {"expr": "sum(rate(kafka_messages_processed_total{topic=\"cb-news\"}[5m])) * 60", "legendFormat": "Events/min"}
+      ],
+      "title": "NLP Events/min",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.5}, {"color": "red", "value": 1.0}]}, "unit": "s"}
+      },
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 1},
+      "id": 42,
+      "targets": [
+        {"expr": "histogram_quantile(0.95, rate(nlp_inference_latency_seconds_bucket[5m]))", "legendFormat": "NLP p95"}
+      ],
+      "title": "NLP Inference Latency (p95)",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 2.0}, {"color": "red", "value": 5.0}]}, "unit": "s"}
+      },
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 1},
+      "id": 43,
+      "targets": [
+        {"expr": "histogram_quantile(0.95, rate(mc_pricing_latency_seconds_bucket[5m]))", "legendFormat": "MC p95"}
+      ],
+      "title": "MC Pricing Latency (p95)",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}, "unit": "short"}
+      },
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 1},
+      "id": 44,
+      "targets": [
+        {"expr": "sum(rate(kafka_messages_processed_total{topic=\"live-pricing\", status=\"published\"}[5m])) * 60", "legendFormat": "Prices/min"}
+      ],
+      "title": "Pricings/min",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 15, "lineWidth": 2},
+          "unit": "s"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "id": 45,
+      "targets": [
+        {"expr": "histogram_quantile(0.50, rate(nlp_inference_latency_seconds_bucket[5m]))", "legendFormat": "p50"},
+        {"expr": "histogram_quantile(0.95, rate(nlp_inference_latency_seconds_bucket[5m]))", "legendFormat": "p95"},
+        {"expr": "histogram_quantile(0.99, rate(nlp_inference_latency_seconds_bucket[5m]))", "legendFormat": "p99"}
+      ],
+      "title": "NLP Inference Latency Distribution",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 15, "lineWidth": 2},
+          "unit": "s"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "id": 46,
+      "targets": [
+        {"expr": "histogram_quantile(0.50, rate(mc_pricing_latency_seconds_bucket[5m]))", "legendFormat": "p50"},
+        {"expr": "histogram_quantile(0.95, rate(mc_pricing_latency_seconds_bucket[5m]))", "legendFormat": "p95"},
+        {"expr": "histogram_quantile(0.99, rate(mc_pricing_latency_seconds_bucket[5m]))", "legendFormat": "p99"}
+      ],
+      "title": "MC Pricing Latency Distribution",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 13},
+      "id": 301,
+      "title": "🛡️ Drift Detection & Model Safety",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 14},
+      "id": 47,
+      "targets": [
+        {"expr": "sum(increase(concept_drift_alerts_total[1h]))", "legendFormat": "Last 1h"},
+        {"expr": "sum(increase(concept_drift_alerts_total[24h]))", "legendFormat": "Last 24h"}
+      ],
+      "title": "Concept Drift Alerts",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 30, "lineWidth": 2},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 8, "w": 16, "x": 8, "y": 14},
+      "id": 48,
+      "targets": [
+        {
+          "expr": "sum by (model) (increase(concept_drift_alerts_total[5m]))",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "title": "Drift Alerts by Model",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 22},
+      "id": 302,
+      "title": "💰 XVA & Risk Metrics",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "orange", "value": null}]}, "unit": "currencyUSD"}
+      },
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 23},
+      "id": 49,
+      "targets": [
+        {"expr": "xva_cva_usd_current", "legendFormat": "CVA"}
+      ],
+      "title": "Latest CVA",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "purple", "value": null}]}, "unit": "short"}
+      },
+      "gridPos": {"h": 5, "w": 8, "x": 8, "y": 23},
+      "id": 50,
+      "targets": [
+        {"expr": "xva_mc_paths_current", "legendFormat": "MC Paths"}
+      ],
+      "title": "Monte Carlo Paths",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}, "unit": "short"}
+      },
+      "gridPos": {"h": 5, "w": 8, "x": 16, "y": 23},
+      "id": 51,
+      "targets": [
+        {"expr": "sum(increase(bermudan_pricings_total[1h]))", "legendFormat": "Pricings"}
+      ],
+      "title": "Bermudan Pricings (1h)",
+      "type": "stat"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 20, "lineWidth": 2},
+          "unit": "currencyUSD"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 28},
+      "id": 52,
+      "targets": [
+        {
+          "expr": "xva_cva_usd_current",
+          "legendFormat": "CVA"
+        }
+      ],
+      "title": "CVA Over Time",
+      "type": "timeseries"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 2},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 28},
+      "id": 53,
+      "targets": [
+        {
+          "expr": "xva_mc_paths_current",
+          "legendFormat": "MC Paths"
+        }
+      ],
+      "title": "MC Paths Over Time",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 36},
+      "id": 303,
+      "title": "📈 Live Pricing Stream",
+      "type": "row"
+    },
+    {
+      "datasource": "Prometheus",
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 2},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 37},
+      "id": 54,
+      "targets": [
+        {
+          "expr": "live_caplet_price_usd",
+          "legendFormat": "{{source}} - {{regime}} ({{model_used}})"
+        }
+      ],
+      "title": "Live Caplet Prices by Source & Regime",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["quantai", "ai", "ml", "risk", "xva"],
+  "templating": {"list": [{"current": {"selected": false, "text": "Prometheus", "value": "Prometheus"}, "hide": 0, "includeAll": false, "label": "Data Source", "multi": false, "name": "datasource", "options": [], "query": "prometheus", "refresh": 1, "regex": "", "type": "datasource"}]},
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "utc",
+  "title": "🤖 QuantAI - AI/ML Pipeline & Risk",
+  "uid": "quantai-ai-ml",
+  "version": 1
+}

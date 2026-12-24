@@ -1,0 +1,363 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Multi-Environment Template Dashboard",
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "title": "🌍 Environment: ${environment} | Data Source: ${datasource}",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 70},
+              {"color": "red", "value": 85}
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 1},
+      "id": 2,
+      "options": {"orientation": "auto"},
+      "targets": [
+        {
+          "expr": "system_cpu_usage_percent{job=~\"$job\", instance=~\"$instance\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "title": "CPU Usage (${environment})",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 70},
+              {"color": "red", "value": 85}
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 1},
+      "id": 3,
+      "targets": [
+        {
+          "expr": "system_ram_usage_percent{job=~\"$job\", instance=~\"$instance\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "title": "RAM Usage (${environment})",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "yellow", "value": 30},
+              {"color": "green", "value": 60}
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 1},
+      "id": 4,
+      "targets": [
+        {
+          "expr": "(sum(rate(cache_hits_total{job=~\"$job\"}[$interval])) / (sum(rate(cache_hits_total{job=~\"$job\"}[$interval])) + sum(rate(cache_misses_total{job=~\"$job\"}[$interval])))) * 100",
+          "legendFormat": "Hit Rate"
+        }
+      ],
+      "title": "Cache Hit Rate (${environment})",
+      "type": "gauge"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "lineWidth": 2
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 7},
+      "id": 5,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom"}},
+      "targets": [
+        {
+          "expr": "system_cpu_usage_percent{job=~\"$job\", instance=~\"$instance\"}",
+          "legendFormat": "CPU {{instance}}"
+        },
+        {
+          "expr": "system_ram_usage_percent{job=~\"$job\", instance=~\"$instance\"}",
+          "legendFormat": "RAM {{instance}}"
+        }
+      ],
+      "title": "Resource Usage Over Time (${environment}, interval: ${interval})",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineWidth": 2
+          },
+          "unit": "reqps"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 7},
+      "id": 6,
+      "targets": [
+        {
+          "expr": "sum by (handler) (rate(http_requests_total{job=~\"$job\", instance=~\"$instance\"}[$interval]))",
+          "legendFormat": "{{handler}}"
+        }
+      ],
+      "title": "API Request Rate (${environment})",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 15},
+      "id": 7,
+      "title": "📊 Container Metrics (prefix: ${container_prefix})",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 15,
+            "lineWidth": 2
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "id": 8,
+      "targets": [
+        {
+          "expr": "container_memory_usage_bytes{name=~\"${container_prefix}.*\"}",
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "title": "Container Memory Usage",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "id": 9,
+      "targets": [
+        {
+          "expr": "rate(container_cpu_usage_seconds_total{name=~\"${container_prefix}.*\"}[$interval]) * 100",
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "title": "Container CPU Usage",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 24},
+      "id": 10,
+      "title": "🔍 Environment Info",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "uid": "${datasource}",
+        "type": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "blue", "value": null}]
+          }
+        }
+      },
+      "gridPos": {"h": 4, "w": 24, "x": 0, "y": 25},
+      "id": 11,
+      "options": {
+        "content": "**Environment:** ${environment}\n\n**Data Source:** ${datasource}\n\n**Jobs:** ${job}\n\n**Instances:** ${instance}\n\n**Container Prefix:** ${container_prefix}\n\n**Interval:** ${interval}\n\n**Time Range:** ${time_range}",
+        "mode": "markdown"
+      },
+      "title": "Current Variable Values",
+      "type": "text"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["quantai", "template", "multi-environment"],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {"selected": true, "text": "Prometheus-Dev", "value": "Prometheus-Dev"},
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "label": "Data Source",
+        "refresh": 1,
+        "regex": ""
+      },
+      {
+        "name": "environment",
+        "type": "custom",
+        "query": "development,staging,production",
+        "current": {"selected": true, "text": "development", "value": "development"},
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "label": "Environment",
+        "refresh": 0
+      },
+      {
+        "name": "job",
+        "type": "query",
+        "datasource": {"uid": "${datasource}", "type": "prometheus"},
+        "query": "label_values(up, job)",
+        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "label": "Job",
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": {"uid": "${datasource}", "type": "prometheus"},
+        "query": "label_values(up{job=~\"$job\"}, instance)",
+        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "label": "Instance",
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "container_prefix",
+        "type": "custom",
+        "query": "quantai,quantai_dev,quantai_staging,quantai_prod",
+        "current": {"selected": true, "text": "quantai", "value": "quantai"},
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "label": "Container Prefix",
+        "refresh": 0
+      },
+      {
+        "name": "interval",
+        "type": "interval",
+        "query": "1m,5m,15m,30m,1h,6h,12h,1d,7d",
+        "current": {"selected": true, "text": "5m", "value": "5m"},
+        "hide": 0,
+        "label": "Interval",
+        "refresh": 0
+      },
+      {
+        "name": "time_range",
+        "type": "custom",
+        "query": "Last 15 minutes:15m,Last 1 hour:1h,Last 6 hours:6h,Last 24 hours:24h,Last 7 days:7d,Last 30 days:30d",
+        "current": {"selected": true, "text": "Last 6 hours", "value": "6h"},
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "label": "Time Range",
+        "refresh": 0
+      }
+    ]
+  },
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "utc",
+  "title": "🌍 QuantAI - Multi-Environment Template",
+  "uid": "quantai-multi-env-template",
+  "version": 1
+}

@@ -4,7 +4,7 @@
 # Configures Dependabot to automatically create PRs for outdated dependencies.
 # Documentation: https://docs.github.com/en/code-security/dependabot
 #
-# Author: Sara
+# Author: Andre Zimin
 # Version: 2.0.0
 # =============================================================================
 

@@ -81,7 +81,7 @@ g) FinTech Startups: Building financial products on top of the platform;
 h) Consulting Firms: Client engagements, model validation.
 
 ### 6. For which tasks is it best suited, and for which is it NOT recommended?
-Best Suited For:
+#### Best Suited For:
 
 a) Interest rate derivatives pricing: Core strength - full suite of short-rate models;
 
@@ -99,7 +99,7 @@ g) Multi-currency analysis: USD (FRED) and EUR (ECB) support;
 
 h) AI/ML experimentation in finance: Full MLOps stack with drift detection.
 
-NOT Recommended For:
+#### NOT Recommended For:
 
 a) Equity derivatives: No equity models (Black-Scholes, local vol, etc.) built in;
 

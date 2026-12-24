@@ -1,0 +1,64 @@
+# =============================================================================
+# datasources.yml — Multi-Environment Data Source Configuration
+# =============================================================================
+# Supports dev, staging, and production environments via environment variables.
+# =============================================================================
+
+apiVersion: 1
+
+# =============================================================================
+# DELETE EXISTING DATASOURCES
+# =============================================================================
+deleteDatasources:
+  - name: Prometheus-Dev
+    orgId: 1
+  - name: Prometheus-Staging
+    orgId: 1
+  - name: Prometheus-Prod
+    orgId: 1
+
+# =============================================================================
+# DATA SOURCES
+# =============================================================================
+datasources:
+  # -------------------------------------------------------------------------
+  # Development Environment
+  # -------------------------------------------------------------------------
+  - name: Prometheus-Dev
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: '15s'
+      httpMethod: POST
+    version: 1
+
+  # -------------------------------------------------------------------------
+  # Staging Environment (point to different Prometheus instance)
+  # -------------------------------------------------------------------------
+  - name: Prometheus-Staging
+    type: prometheus
+    access: proxy
+    url: ${STAGING_PROMETHEUS_URL:-http://prometheus-staging:9090}
+    isDefault: false
+    editable: true
+    jsonData:
+      timeInterval: '15s'
+      httpMethod: POST
+    version: 1
+
+  # -------------------------------------------------------------------------
+  # Production Environment (point to different Prometheus instance)
+  # -------------------------------------------------------------------------
+  - name: Prometheus-Prod
+    type: prometheus
+    access: proxy
+    url: ${PROD_PROMETHEUS_URL:-http://prometheus-prod:9090}
+    isDefault: false
+    editable: true
+    jsonData:
+      timeInterval: '15s'
+      httpMethod: POST
+    version: 1

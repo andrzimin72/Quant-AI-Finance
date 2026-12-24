@@ -156,18 +156,22 @@ e) Only platform with 38 alert rules and 52 Grafana panels out-of-the-box.
 
 ### 9. Honest Limitations and Reality Check
 This is the most important section. I owe you complete honesty.
+
 a) What We've Actually Built:
 - A comprehensive platform - covering the full quant finance stack;
 - A production-ready architecture - with proper infrastructure;
 - A novel innovation - the NLP-to-Quant bridge is genuinely unique;
+
 b) The Hard Truths:
 - The "100-1000x speedup" claim is for cached scenarios only. Novel queries still take 2-5 seconds;
 - The NLP-to-Quant bridge is novel but unproven in live trading. We don't yet know if it actually generates alpha;
 - The drift detection is theoretically sound but needs empirical validation across multiple market regimes;
+
 c) The competition is fierce:
 - Bloomberg has 325,000+ terminals deployed;
 - QuantLib has been battle-tested for 20+ years;
 - Hundreds of quant engineers maintain these systems;
+
 d) Open-source doesn't equal adoption:
 - Many excellent quant libraries exist but see limited adoption;
 - Banks prefer proprietary, supported solutions;

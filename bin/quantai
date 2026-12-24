@@ -1,1 +1,334 @@
+#!/usr/bin/env python3
+# =============================================================================
+# quantai — Python CLI Wrapper for QuantAI-Finance-Engine
+# =============================================================================
+# A user-friendly CLI with native shell completion support.
+# Wraps common Makefile commands with better UX.
+#
+# Installation:
+#   pip install -e .
+#   # Or: ln -s $(pwd)/bin/quantai /usr/local/bin/quantai
+#
+# Usage:
+#   quantai demo              # Run demo
+#   quantai api               # Start API
+#   quantai test              # Run tests
+#   quantai <TAB>             # Tab completion
+#
+# Author: Andre Zimin
+# Version: 2.0.0
+# =============================================================================
 
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import List, Optional
+
+# =============================================================================
+# CONFIGURATION
+# =============================================================================
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MAKEFILE = PROJECT_ROOT / "Makefile"
+
+# =============================================================================
+# COLORS
+# =============================================================================
+class Colors:
+    BLUE = "\033[0;34m"
+    GREEN = "\033[0;32m"
+    YELLOW = "\033[0;33m"
+    RED = "\033[0;31m"
+    CYAN = "\033[0;36m"
+    BOLD = "\033[1m"
+    NC = "\033[0m"
+
+
+def log_info(msg: str) -> None:
+    print(f"{Colors.BLUE}ℹ{Colors.NC}  {msg}")
+
+
+def log_ok(msg: str) -> None:
+    print(f"{Colors.GREEN}✓{Colors.NC}  {msg}")
+
+
+def log_error(msg: str) -> None:
+    print(f"{Colors.RED}✗{Colors.NC}  {msg}", file=sys.stderr)
+
+
+# =============================================================================
+# MAKEFILE PARSING
+# =============================================================================
+def parse_makefile() -> List[dict]:
+    """Parse Makefile to extract targets with descriptions."""
+    if not MAKEFILE.exists():
+        return []
+    
+    targets = []
+    with open(MAKEFILE, "r") as f:
+        for line in f:
+            if ":" in line and "##" in line:
+                parts = line.split(":", 1)
+                target = parts[0].strip()
+                if target and not target.startswith(".") and not target.startswith("$"):
+                    desc = parts[1].split("##", 1)[-1].strip()
+                    if desc:
+                        targets.append({"name": target, "description": desc})
+    
+    return sorted(targets, key=lambda x: x["name"])
+
+
+def run_make(target: str, *args: str) -> int:
+    """Run a make target."""
+    cmd = ["make", target, *args]
+    log_info(f"Running: {' '.join(cmd)}")
+    return subprocess.call(cmd, cwd=PROJECT_ROOT)
+
+
+# =============================================================================
+# COMMANDS
+# =============================================================================
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Run the interactive demo."""
+    return run_make("demo")
+
+
+def cmd_api(args: argparse.Namespace) -> int:
+    """Start FastAPI backend."""
+    return run_make("api")
+
+
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    """Start Streamlit dashboard."""
+    return run_make("streamlit")
+
+
+def cmd_infra(args: argparse.Namespace) -> int:
+    """Start infrastructure."""
+    return run_make("infra")
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    """Run tests."""
+    if args.quick:
+        return run_make("test-quick")
+    if args.coverage:
+        return run_make("test-coverage")
+    return run_make("test")
+
+
+def cmd_lint(args: argparse.Namespace) -> int:
+    """Run linters."""
+    if args.fix:
+        return run_make("format")
+    return run_make("lint")
+
+
+def cmd_format(args: argparse.Namespace) -> int:
+    """Format code."""
+    return run_make("format")
+
+
+def cmd_health(args: argparse.Namespace) -> int:
+    """Check system health."""
+    return run_make("health")
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    """Show service status."""
+    return run_make("status")
+
+
+def cmd_clean(args: argparse.Namespace) -> int:
+    """Clean artifacts."""
+    if args.all:
+        return run_make("clean-all")
+    if args.docker:
+        return run_make("clean-docker")
+    return run_make("clean")
+
+
+def cmd_ci(args: argparse.Namespace) -> int:
+    """Run local CI checks."""
+    if args.quick:
+        return run_make("local-ci-quick")
+    if args.parallel:
+        return run_make("local-ci-parallel")
+    if args.lint:
+        return run_make("local-ci-lint")
+    if args.test:
+        return run_make("local-ci-test")
+    return run_make("local-ci")
+
+
+def cmd_version(args: argparse.Namespace) -> int:
+    """Show version."""
+    try:
+        from src import __version__
+        print(f"QuantAI-Finance-Engine v{__version__}")
+    except ImportError:
+        print("QuantAI-Finance-Engine v2.0.0")
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    """List all available commands."""
+    targets = parse_makefile()
+    
+    print()
+    print(f"{Colors.BOLD}{Colors.CYAN}📋 Available QuantAI Commands:{Colors.NC}")
+    print(f"{Colors.CYAN}{'═' * 70}{Colors.NC}")
+    print()
+    
+    for target in targets:
+        print(f"  {Colors.YELLOW}{target['name']:<22}{Colors.NC} {target['description']}")
+    
+    print()
+    return 0
+
+
+def cmd_help(args: argparse.Namespace) -> int:
+    """Show help."""
+    return run_make("help")
+
+
+# =============================================================================
+# ARGUMENT PARSER
+# =============================================================================
+def create_parser() -> argparse.ArgumentParser:
+    """Create the argument parser with subcommands."""
+    parser = argparse.ArgumentParser(
+        prog="quantai",
+        description="🧠 QuantAI-Finance-Engine CLI",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  quantai demo              Run the interactive demo
+  quantai api               Start FastAPI backend
+  quantai test --quick      Run quick tests
+  quantai ci --parallel     Run CI checks in parallel
+  quantai list              List all commands
+        """
+    )
+    
+    parser.add_argument(
+        "--version", "-V",
+        action="store_true",
+        help="Show version"
+    )
+    parser.add_argument(
+        "--verbose", "-v",
+        action="store_true",
+        help="Verbose output"
+    )
+    parser.add_argument(
+        "--quiet", "-q",
+        action="store_true",
+        help="Quiet mode"
+    )
+    
+    subparsers = parser.add_subparsers(dest="command", help="Command to run")
+    
+    # demo
+    p_demo = subparsers.add_parser("demo", help="Run interactive demo")
+    p_demo.set_defaults(func=cmd_demo)
+    
+    # api
+    p_api = subparsers.add_parser("api", help="Start FastAPI backend")
+    p_api.set_defaults(func=cmd_api)
+    
+    # dashboard
+    p_dashboard = subparsers.add_parser("dashboard", help="Start Streamlit dashboard")
+    p_dashboard.set_defaults(func=cmd_dashboard)
+    
+    # infra
+    p_infra = subparsers.add_parser("infra", help="Start infrastructure")
+    p_infra.set_defaults(func=cmd_infra)
+    
+    # test
+    p_test = subparsers.add_parser("test", help="Run tests")
+    p_test.add_argument("--quick", action="store_true", help="Quick tests (no coverage)")
+    p_test.add_argument("--coverage", action="store_true", help="Open coverage report")
+    p_test.set_defaults(func=cmd_test)
+    
+    # lint
+    p_lint = subparsers.add_parser("lint", help="Run linters")
+    p_lint.add_argument("--fix", action="store_true", help="Auto-fix issues")
+    p_lint.set_defaults(func=cmd_lint)
+    
+    # format
+    p_format = subparsers.add_parser("format", help="Format code")
+    p_format.set_defaults(func=cmd_format)
+    
+    # health
+    p_health = subparsers.add_parser("health", help="Check system health")
+    p_health.set_defaults(func=cmd_health)
+    
+    # status
+    p_status = subparsers.add_parser("status", help="Show service status")
+    p_status.set_defaults(func=cmd_status)
+    
+    # clean
+    p_clean = subparsers.add_parser("clean", help="Clean artifacts")
+    p_clean.add_argument("--all", action="store_true", help="Deep clean")
+    p_clean.add_argument("--docker", action="store_true", help="Clean Docker")
+    p_clean.set_defaults(func=cmd_clean)
+    
+    # ci
+    p_ci = subparsers.add_parser("ci", help="Run local CI checks")
+    p_ci.add_argument("--quick", action="store_true", help="Quick CI")
+    p_ci.add_argument("--parallel", action="store_true", help="Parallel execution")
+    p_ci.add_argument("--lint", action="store_true", help="Lint only")
+    p_ci.add_argument("--test", action="store_true", help="Tests only")
+    p_ci.set_defaults(func=cmd_ci)
+    
+    # version
+    p_version = subparsers.add_parser("version", help="Show version")
+    p_version.set_defaults(func=cmd_version)
+    
+    # list
+    p_list = subparsers.add_parser("list", help="List all commands")
+    p_list.set_defaults(func=cmd_list)
+    
+    # help
+    p_help = subparsers.add_parser("help", help="Show help")
+    p_help.set_defaults(func=cmd_help)
+    
+    return parser
+
+
+# =============================================================================
+# MAIN
+# =============================================================================
+def main() -> int:
+    """Main entry point."""
+    parser = create_parser()
+    args = parser.parse_args()
+    
+    # Handle --version flag
+    if args.version:
+        return cmd_version(args)
+    
+    # No command specified
+    if not args.command:
+        parser.print_help()
+        return 0
+    
+    # Run the command
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        print("\n")
+        log_error("Interrupted by user")
+        return 130
+    except Exception as e:
+        log_error(f"Error: {e}")
+        if args.verbose:
+            import traceback
+            traceback.print_exc()
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,25 +26,25 @@ c) What it IS:
 Mission Statement: To democratize institutional-grade quantitative finance by providing an open-source, AI-native platform that matches or exceeds the capabilities of proprietary systems costing $25,000+ per year.
 
 ### 3. What key tasks does it address?
-a) Market Data - Real-time OIS/IRS curve fetching from FRED (USD) and ECB (EUR);
+a) Market Data: Real-time OIS/IRS curve fetching from FRED (USD) and ECB (EUR);
 
-b) Model Calibration - Fitting Vasicek, Hull-White, SABR, Jump-Diffusion to market data;
+b) Model Calibration: Fitting Vasicek, Hull-White, SABR, Jump-Diffusion to market data;
 
-c) Derivative Pricing - Caplets, caps, swaptions, Bermudan swaptions;
+c) Derivative Pricing: Caplets, caps, swaptions, Bermudan swaptions;
 
-d) Risk Management - CVA, DVA, FVA, Expected Exposure, PFE calculations;
+d) Risk Management: CVA, DVA, FVA, Expected Exposure, PFE calculations;
 
-e) Sensitivity Analysis - Exact Greeks (Delta, Gamma, Vega, Theta, Rho) via autodiff;
+e) Sensitivity Analysis: Exact Greeks (Delta, Gamma, Vega, Theta, Rho) via autodiff;
 
-f) Market Intelligence - Real-time parsing of Central Bank communications;
+f) Market Intelligence: Real-time parsing of Central Bank communications;
 
-g) Scenario Generation - AI-driven yield curve scenarios via diffusion models;
+g) Scenario Generation: AI-driven yield curve scenarios via diffusion models;
 
-h) Model Governance - Drift detection, audit trails, fallback mechanisms;
+h) Model Governance: Drift detection, audit trails, fallback mechanisms;
 
-i) Performance Optimization - Intelligent caching, async processing, horizontal scaling;
+i) Performance Optimization: Intelligent caching, async processing, horizontal scaling;
 
-j) Observability - Metrics, alerts, dashboards, experiment tracking.
+j) Observability: Metrics, alerts, dashboards, experiment tracking.
 
 ### 4. What are its main functions?
 Core Functional Capabilities:
@@ -64,24 +64,25 @@ f) Greeks Functions: Delta (dP/dr0); Gamma (d²P/dr0²); Vega (dP/dσ); Theta (d
 g) Infrastructure Functions: REST API with rate limiting; Async task processing (Celery); Intelligent caching (Redis); Event streaming (Kafka); Metrics collection (Prometheus); Dashboard visualization (Grafana); Model registry (MLflow).
 
 ### 5. In which areas of industry can this software be used?
-a) Investment Banking - Derivative pricing, risk management, trading desk tools;
+a) Investment Banking: Derivative pricing, risk management, trading desk tools;
 
-b) Hedge Funds - Alpha generation, risk monitoring, portfolio optimization;
+b) Hedge Funds: Alpha generation, risk monitoring, portfolio optimization;
 
-c) Proprietary Trading - Real-time pricing, volatility modeling, hedging;
+c) Proprietary Trading: Real-time pricing, volatility modeling, hedging;
 
-d) Asset Management - Portfolio risk, scenario analysis, compliance;
+d) Asset Management: Portfolio risk, scenario analysis, compliance;
 
-e) Commercial Banking -Interest rate risk management, ALM;
+e) Commercial Banking: Interest rate risk management, ALM;
 
-f) Academia / Research - Teaching, research, model development;
+f) Academia / Research: Teaching, research, model development;
 
-g) FinTech Startups - Building financial products on top of the platform;
+g) FinTech Startups: Building financial products on top of the platform;
 
-h) Consulting Firms - Client engagements, model validation.
+h) Consulting Firms: Client engagements, model validation.
 
 ### 6. For which tasks is it best suited, and for which is it NOT recommended?
 Best Suited For:
+
 a) Interest rate derivatives pricing: Core strength - full suite of short-rate models;
 
 b) Counterparty risk (XVA/CVA): Production-grade nested Monte Carlo;

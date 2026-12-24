@@ -121,6 +121,23 @@ i) Production trading at scale: Not yet battle-tested at tier-1 bank scale;
 
 j) Mission-critical systems without validation: Requires thorough backtesting before live use.
 
+### 7. What AI software products are utilized within the platform?
+a) Large Language Model: Mistral-Small-3.1-24B (Parse Central Bank speeches);
 
+b) Deep Learning Framework: PyTorch 2.0+ (Autodiff Greeks, neural calibration);
 
+c) Transformer Library:	HuggingFace Transformers (LLM inference);
 
+d) Quantization: BitsAndBytes (4-bit model loading);
+
+e) Neural Calibration: Custom InverseCalibrationNet (Price → parameters mapping);
+
+f) NLP Bridge: Custom NLPtoQuantNet (Sentiment → SDE parameters);
+
+g) Deep Hedging: Custom HedgingPolicy (RL-based optimal hedging);
+
+h) Scenario Generation:  Latent Diffusion Model DDPM (Non-parametric yield curve scenarios);
+
+i) Drift Detection: Mahalanobis distance in PCA space (Concept drift monitoring)
+
+j) Experiment Tracking:	MLflow	(Model registry, audit trails).

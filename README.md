@@ -208,11 +208,4 @@ b) The Opportunity:
 - If executed well, this could become the "PyTorch of quantitative finance" - the standard open-source platform that everyone builds on;
 - The NLP-to-Quant bridge could become a genuinely valuable intellectual property;
 - The self-healing AI approach could influence how the industry thinks about model risk;
-- The full observability stack sets a new standard for quant platforms;
-
-c) The Critical Next Steps. To realize this potential, we need to:
-- Get real users - Open-source adoption is the best validation;
-- Get real feedback - Talk to quants at banks and hedge funds;
-- Get real validation - Publish a papers, present at conferences;
-- Get real deployment - Find one institution willing to pilot;
-- Get real revenue - Convert interest into contracts.
+- The full observability stack sets a new standard for quant platforms.

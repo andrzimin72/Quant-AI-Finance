@@ -173,7 +173,7 @@ seaborn>=0.13.0,<1.0.0            # Statistical data visualization
 plotly-express>=0.4.0,<1.0.0      # Express API for Plotly (if separate)
 bokeh>=3.3.0,<4.0.0               # Interactive visualization (alternative)
 streamlit-aggrid>=0.0.4,<1.0.0    # Advanced data grids for Streamlit
-streamlit-extras>=0.3.0,<1.0.0    # Extra Streamlit components
+streamlit-extras>=1.6.0,<2.0.0    # Extra Streamlit components
 
 
 # =============================================================================

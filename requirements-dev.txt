@@ -153,7 +153,7 @@ docker-compose>=1.29.0,<2.0.0     # Docker Compose Python API
 # =============================================================================
 openapi-spec-validator>=0.7.0,<1.0.0  # Validate OpenAPI specs
 schemathesis>=3.24.0,<4.0.0       # Property-based API testing
-httpie>=3.2.0,<4.0.0              # User-friendly HTTP client (CLI)
+httpie>=3.2.4,<4.0.0              # User-friendly HTTP client (CLI)
 curl-cffi>=0.5.0,<1.0.0           # cURL with impersonation
 
 

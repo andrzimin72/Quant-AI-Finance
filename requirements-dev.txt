@@ -188,7 +188,7 @@ pylint>=3.0.0,<4.0.0              # Comprehensive linter (alternative to ruff)
 # =============================================================================
 # FORMATTING & DOCUMENTATION TOOLS
 # =============================================================================
-docformatter>=1.7.0,<2.0.0        # Auto-format docstrings
+docformatter>=1.7.8,<2.0.0        # Auto-format docstrings
 pydocstyle>=6.3.0,<7.0.0          # Docstring style checker
 interrogate>=1.5.0,<2.0.0         # Docstring coverage checker
 

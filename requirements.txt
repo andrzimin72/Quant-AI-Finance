@@ -26,8 +26,8 @@ matplotlib>=3.7.0,<4.0.0          # Plotting and visualization
 # =============================================================================
 torch>=2.1.0,<3.0.0               # PyTorch — autodiff Greeks, neural networks
 torchvision>=0.16.0,<1.0.0        # PyTorch vision (transitive dependency)
-torchaudio>=2.1.0,<1.0.0          # PyTorch audio (transitive dependency)
-transformers>=4.36.0,<5.0.0       # HuggingFace — Mistral-24B model loading
+torchaudio>=2.1.0,<3.0.0          # PyTorch audio (transitive dependency)
+transformers>=4.36.0,<6.0.0       # HuggingFace — Mistral-24B model loading
 bitsandbytes>=0.41.0,<1.0.0       # 4-bit quantization for efficient LLM inference
 accelerate>=0.25.0,<1.0.0         # Efficient model loading and inference
 safetensors>=0.4.0,<1.0.0         # Safe tensor serialization

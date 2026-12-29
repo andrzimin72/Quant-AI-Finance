@@ -13,8 +13,7 @@ In one sentence: It's the open-source platform that combines institutional-grade
 b) What it is NOT:
 - Not just a Python library;
 - Not just a demo or proof-of-concept;
-- Not just a collection of scripts;
-- Not a Bloomberg Terminal replacement (yet).
+- Not just a collection of scripts.
 
 c) What it IS:
 - A complete, deployable platform;
@@ -23,7 +22,7 @@ c) What it IS:
 - An open-source alternative to proprietary systems.
 
 ### 2. What is the platform's primary goal?
-Mission Statement: To democratize institutional-grade quantitative finance by providing an open-source, AI-native platform that matches or exceeds the capabilities of proprietary systems costing $25,000+ per year.
+Mission Statement: To democratize institutional-grade quantitative finance by providing an open-source, AI-native platform that matches or exceeds the capabilities of proprietary systems.
 
 ### 3. What key tasks does it address?
 a) Market Data: Real-time OIS/IRS curve fetching from FRED (USD) and ECB (EUR);
